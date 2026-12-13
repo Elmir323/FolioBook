@@ -30,11 +30,16 @@ jobs:
       - run: npm install
       - run: npm install @capacitor/core@7 @capacitor/android@7 @capacitor/cli@7
       - run: npm run build
-      - run: npx cap init FolioBook com.elmir.foliobook --web-dir dist
+      - run: npx cap init FolioBook com.elmir.foliobook.mobile --web-dir dist
       - run: npx cap add android
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk FolioBook.apk
+      - name: Verify APK signature and manifest
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs FolioBook.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging FolioBook.apk
+          unzip -t FolioBook.apk
       - uses: actions/upload-artifact@v4
         with:
           name: FolioBook-Android
