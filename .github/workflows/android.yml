@@ -7,6 +7,9 @@ on:
       - '.github/workflows/pages.yml'
 permissions:
   contents: write
+concurrency:
+  group: foliobook-android
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -42,7 +45,20 @@ jobs:
           p.write_text(s)
           PY
       - run: npx cap sync android
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK with retry
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon --max-workers=2 --stacktrace; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 60))
+            fi
+          done
+          exit 1
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk FolioBook.apk
       - name: Verify APK signature and manifest
         run: |
