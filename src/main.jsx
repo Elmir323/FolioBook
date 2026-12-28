@@ -8,6 +8,9 @@ import Binding from './Binding.jsx';
 import Book3D from './Book3D.jsx';
 import './upgrade.css';
 import './cozy.css';
+import './atmosphere.css';
+import Weather, { names, useSeason } from './Seasons.jsx';
+import CoverStudio from './CoverStudio.jsx';
 const seed = [
   ['Гордость и предубеждение', 'Джейн Остин', '#783a35', 21, 14, 3],
   ['Мастер и Маргарита', 'Михаил Булгаков', '#294d46', 22, 14, 3.5],
@@ -49,7 +52,7 @@ const blank = () => ({
 const initial = {
   books: seed,
   cabinets: [{ name: 'Моя библиотека', shelves: 3, hero: 'demo0' }],
-  season: 'normal',
+  season: 'auto',
 };
 const db = () =>
   new Promise((resolve, reject) => {
@@ -76,7 +79,12 @@ async function store(value) {
   });
 }
 function Model({ book }) {
-  return <Book3D book={book} />;
+  const [preview, show] = useState(book);
+  useEffect(() => {
+    const timer = setTimeout(() => show(book), 180);
+    return () => clearTimeout(timer);
+  }, [book]);
+  return <Book3D book={preview.id === book.id ? preview : book} />;
 }
 function App() {
   const [data, D] = useState(initial),
@@ -92,6 +100,7 @@ function App() {
     [busy, B] = useState(false),
     [sound, U] = useState(false),
     [volume, V] = useState(0.25);
+  const season = useSeason(data.season);
   const audio = useRef(null);
   const [editing, Edit] = useState(false);
   const [scan, Scan] = useState(null);
@@ -232,8 +241,11 @@ function App() {
       author: v.authors?.join(', ') || '',
       description: (v.description || '').replace(/<[^>]*>/g, ''),
       isbn,
-      front:
-        old.front || v.imageLinks?.thumbnail?.replace('http:', 'https:') || '',
+      front: old.design
+        ? ''
+        : old.front ||
+          v.imageLinks?.thumbnail?.replace('http:', 'https:') ||
+          '',
       source: v.infoLink || '',
       estimated: true,
     }));
@@ -383,9 +395,7 @@ function App() {
   };
   return (
     <div
-      className={
-        'app ' + data.season + (page === 'library' ? ' cozy-library' : '')
-      }
+      className={'app ' + season + (page === 'library' ? ' cozy-library' : '')}
     >
       <header>
         <button onClick={() => P('library')} aria-label="Библиотека">
@@ -398,27 +408,7 @@ function App() {
           <Icon name="search" />
         </button>
       </header>
-      {data.season !== 'normal' && (
-        <div className="weather" aria-hidden="true">
-          {Array.from({ length: 20 }, (_, i) => (
-            <i
-              key={i}
-              style={{
-                left: ((i * 37) % 100) + '%',
-                animationDelay: -(i * 0.93) + 's',
-                animationDuration: 10 + (i % 7) + 's',
-                fontSize: 8 + (i % 10),
-              }}
-            >
-              {data.season === 'winter'
-                ? '❄'
-                : data.season === 'autumn'
-                  ? '🍂'
-                  : '✿'}
-            </i>
-          ))}
-        </div>
-      )}
+      {page === 'library' && <Weather season={season} />}
       <main>
         {page === 'library' && (
           <>
@@ -501,7 +491,7 @@ function App() {
                 <div className="cozy-edit-note">
                   {favoritesOnly
                     ? 'Нажмите ★, чтобы убрать книгу из избранного.'
-                    : 'Перетащите книгу на полку. Нажмите ☆ для избранного.'}
+                    : 'Перетащите книгу пальцем. Зажмите для поворота и других действий.'}
                 </div>
               )}
             </div>
@@ -513,16 +503,21 @@ function App() {
               featured={featured}
               editing={editing}
               onOpen={open}
+              onView={(b) => {
+                open(b);
+                P('viewer');
+              }}
+              onTurn={(b, faceOut) => updateBook(b.id, { faceOut })}
               onFeature={feature}
               onAdd={add}
               onNewShelf={newShelf}
-              onMove={(v, dest, target) =>
+              onMove={(v, dest, target, after) =>
                 D((x) => {
                   const b = x.books.find((b) => b.id === v);
                   if (!b) return x;
                   const a = x.books.filter((b) => b.id !== v);
                   const at = a.findIndex((b) => b.id === target);
-                  a.splice(at < 0 ? a.length : at, 0, {
+                  a.splice(at < 0 ? a.length : at + (after ? 1 : 0), 0, {
                     ...b,
                     shelf: dest,
                     cabinet: cab,
@@ -687,8 +682,8 @@ function App() {
             ))}
             <h2>Сканирование книги</h2>
             <p className="scanintro">
-              Снимите три стороны. Подгоните рамку под края книги — фон не
-              попадёт на модель.
+              Снимите обложку и подгоните рамку по краям. Для поиска по ISBN
+              оставьте штрихкод целиком в рамке снимка задней стороны.
             </p>
             <div className="captures">
               {[
@@ -711,6 +706,7 @@ function App() {
                 </div>
               ))}
             </div>
+            <CoverStudio draft={draft} setDraft={F} query={query} />
             <Model book={draft} />
             {[
               ['title', 'Название'],
@@ -792,14 +788,16 @@ function App() {
           <article className="paper">
             <small>АТМОСФЕРА</small>
             <h1>Настройки</h1>
-            <h2>Оформление</h2>
+            <h2>Времена года</h2>
+            <p>
+              {data.season === 'auto'
+                ? 'Сейчас по календарю — ' +
+                  names[season].toLowerCase() +
+                  '. Сезон меняется сам.'
+                : 'Выбран режим «' + names[season] + '».'}
+            </p>
             <div className="seasonchoices">
-              {[
-                ['normal', 'Обычное'],
-                ['winter', '❄ Зима'],
-                ['autumn', '🍂 Осень'],
-                ['spring', '✿ Весна'],
-              ].map(([v, l]) => (
+              {Object.entries(names).map(([v, l]) => (
                 <button
                   key={v}
                   className={data.season === v ? 'chosen' : ''}
@@ -890,7 +888,15 @@ function App() {
           )}
           onClose={() => Scan(null)}
           onSave={(v) => {
-            change(scan, v);
+            if (scan === 'front')
+              F((old) => ({
+                ...old,
+                front: v,
+                original: v,
+                design: null,
+                faceOut: true,
+              }));
+            else change(scan, v);
             Scan(null);
           }}
         />

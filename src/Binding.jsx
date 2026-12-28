@@ -7,7 +7,7 @@ export default function Binding({ book, side = 'front' }) {
   const photo = book[side] && book[side] !== failed;
   useEffect(() => {
     if (ref.current) paintBinding(ref.current.getContext('2d'), book, side);
-  }, [book, side, photo]);
+  }, [book.id, book.title, book.author, book.color, book.design, side, photo]);
   if (photo)
     return (
       <img

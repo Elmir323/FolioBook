@@ -6,7 +6,9 @@ export function paintBinding(ctx, book, side) {
   ctx.save();
   ctx.scale(ctx.canvas.width / w, ctx.canvas.height / h);
   const ivories = ['demo0', 'demo4', 'demo9'];
-  const ivory = ivories.includes(book.id) && !spine;
+  const ivory =
+    (book.design === 'ivory' || (!book.design && ivories.includes(book.id))) &&
+    !spine;
   const base = ivory ? '#ead6ae' : book.color || '#71362b';
   const ink = ivory ? '#492117' : '#fff0bf';
   ctx.fillStyle = base;
@@ -95,6 +97,28 @@ export function paintBinding(ctx, book, side) {
             328,
           ),
         );
+    }
+    if (book.design === 'night') {
+      ctx.translate(215, 459);
+      for (let i = 0; i < 85; i++)
+        gem((random() - 0.5) * 320, (random() - 0.5) * 212, 1 + random() * 3);
+      for (let i = 0; i < 32; i++) {
+        ctx.rotate(Math.PI / 16);
+        line(0, 71, 0, i % 2 ? 86 : 105);
+        if (!(i % 4)) gem(0, 113, 6);
+      }
+      ctx.fillStyle = gold;
+      ctx.beginPath();
+      ctx.arc(0, 0, 63, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.arc(20, -13, 54, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = gold;
+      gem(24, -10, 26);
+      ctx.restore();
+      return;
     }
     // Botanical foil stamp
     ctx.translate(215, 554);

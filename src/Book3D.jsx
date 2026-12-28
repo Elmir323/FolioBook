@@ -52,18 +52,65 @@ export default function Book3D({ book }) {
       t.anisotropy = 4;
       return t;
     }
-    const bindingColor = ['demo0', 'demo4', 'demo9'].includes(book.id)
-      ? '#a9875f'
-      : book.color;
+    const bindingColor =
+      book.design === 'ivory' ||
+      (!book.design && ['demo0', 'demo4', 'demo9'].includes(book.id))
+        ? '#a9875f'
+        : book.color;
+    const satin = book.material === 'satin',
+      linen = book.material === 'linen';
+    const roughness = satin ? 0.27 : linen ? 0.88 : 0.59;
+    // A linear height field keeps the grain independent of the photo colours.
+    let seed = 1337;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    function relief(map, side) {
+      const width = map.image.width;
+      const t = tex(width, 640, (ctx, W, H) => {
+        ctx.drawImage(map.image, 0, 0);
+        const pixels = ctx.getImageData(0, 0, W, H);
+        for (let i = 0; i < W * H; i++) {
+          const x = i % W,
+            y = Math.floor(i / W);
+          const foil =
+            !book[side] &&
+            pixels.data[i * 4] > 177 &&
+            pixels.data[i * 4 + 2] < 166;
+          const weave = linen
+            ? ((x % 4 < 2 ? 1 : -1) + (y % 5 < 2 ? 1 : -1)) * 16
+            : 0;
+          const grain = (random() - 0.5) * (satin ? 9 : linen ? 28 : 62);
+          const seam =
+            side === 'spine'
+              ? 0
+              : Math.max(
+                  0,
+                  1 - Math.abs((side === 'back' ? W - x : x) - 21) / 6,
+                ) * 68;
+          const value = 123 + grain + weave + (foil ? 57 : 0) - seam;
+          pixels.data[i * 4] =
+            pixels.data[i * 4 + 1] =
+            pixels.data[i * 4 + 2] =
+              value;
+        }
+        ctx.putImageData(pixels, 0, 0);
+      });
+      t.encoding = THREE.LinearEncoding;
+      return t;
+    }
     const leather = new THREE.MeshStandardMaterial({
       color: bindingColor || '#65332d',
-      roughness: 0.65,
+      roughness,
     });
     function covermat(side) {
       const map = tex(side === 'spine' ? 128 : 420, 640, (x) =>
         paintBinding(x, book, side),
       );
-      const m = new THREE.MeshStandardMaterial({ map, roughness: 0.66 });
+      const m = new THREE.MeshStandardMaterial({
+        map,
+        roughness,
+        bumpMap: relief(map, side),
+        bumpScale: satin ? 0.004 : 0.018,
+      });
       if (book[side])
         loader.load(
           book[side],
@@ -84,11 +131,11 @@ export default function Book3D({ book }) {
         );
       return m;
     }
-    const paper = tex(256, 256, (x, W, H) => {
+    const paper = tex(512, 128, (x, W, H) => {
         x.fillStyle = '#e8dcc2';
         x.fillRect(0, 0, W, H);
-        for (let i = 0; i < W; i += 3) {
-          x.fillStyle = i % 9 ? '#b3a48b55' : '#85775b77';
+        for (let i = 0; i < W; i += 1 + Math.floor(random() * 4)) {
+          x.fillStyle = 'rgba(110,76,42,' + (0.08 + random() * 0.31) + ')';
           x.fillRect(i, 0, 1, H);
         }
       }),
@@ -139,13 +186,34 @@ export default function Book3D({ book }) {
       0,
       -d / 2 + cover / 2,
     );
-    mesh(
-      new RoundedBoxGeometry(0.085, h, d, 4, 0.035),
-      [leather, sm, leather, leather, leather, leather],
-      -w / 2 + 0.035,
-      0,
-      0,
+    // Convex spine with end caps, bound to the two cover boards.
+    const radius = Math.min(0.105, d * 0.24);
+    const spine = new THREE.CylinderGeometry(
+      d / 2,
+      d / 2,
+      h,
+      48,
+      1,
+      false,
+      -Math.PI,
+      Math.PI,
     );
+    spine.scale(radius / (d / 2), 1, 1);
+    mesh(spine, [sm, leather, leather], -w / 2, 0, 0);
+    const band = new THREE.MeshStandardMaterial({
+      color: 0xc09757,
+      roughness: 0.51,
+      metalness: 0.16,
+    });
+    for (const sign of [-1, 1]) {
+      mesh(
+        new RoundedBoxGeometry(0.045, 0.045, paperD, 3, 0.012),
+        band,
+        -w / 2 + 0.068,
+        sign * (h / 2 - 0.05),
+        0,
+      );
+    }
     S.add(new THREE.HemisphereLight(0xfff5dd, 0x483932, 0.92));
     const key = new THREE.DirectionalLight(0xffecd4, 1.32);
     key.position.set(-3, 5, 7);
@@ -212,6 +280,7 @@ export default function Book3D({ book }) {
             ? o.material
             : [o.material]
           : []) {
+          if (m.bumpMap !== m.map) m.bumpMap?.dispose();
           m.map?.dispose();
           m.dispose();
         }
@@ -229,6 +298,9 @@ export default function Book3D({ book }) {
     book.title,
     book.author,
     book.color,
+    book.design,
+    book.material,
+    book.id,
   ]);
   return <div className="physical-book" ref={ref} />;
 }
