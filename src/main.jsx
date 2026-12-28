@@ -2,14 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import Scanner from './Scanner.jsx';
-import OpenShelves, { isFaceOut } from './OpenShelves.jsx';
+import OpenShelves from './OpenShelves.jsx';
+import { place, isFaceOut } from './placement.js';
 import Icon from './Icon.jsx';
 import Binding from './Binding.jsx';
 import Book3D from './Book3D.jsx';
 import './upgrade.css';
 import './cozy.css';
 import './atmosphere.css';
-import Weather, { names, useSeason } from './Seasons.jsx';
+import './oak.css';
+import { Crest, Flourish } from './Manuscript.jsx';
+import Weather, { names, useSeason, SeasonPicker } from './Seasons.jsx';
 import CoverStudio from './CoverStudio.jsx';
 const seed = [
   ['Гордость и предубеждение', 'Джейн Остин', '#783a35', 21, 14, 3],
@@ -102,10 +105,12 @@ function App() {
     [volume, V] = useState(0.25);
   const season = useSeason(data.season);
   const audio = useRef(null);
+  const [loaded, Loaded] = useState(false);
   const [editing, Edit] = useState(false);
   const [scan, Scan] = useState(null);
   const [favoritesOnly, showFavorites] = useState(false);
   const scroll = useRef(0);
+  const stored = useRef(null);
   React.useLayoutEffect(() => {
     window.scrollTo(0, page === 'library' ? scroll.current : 0);
     if (page === 'library') {
@@ -119,15 +124,21 @@ function App() {
   useEffect(() => {
     store()
       .then((x) => {
-        if (x) D(x);
+        if (x) {
+          stored.current = x;
+          D(x);
+        }
         Ready(true);
       })
       .catch(() => {
         N('Хранилище недоступно. Изменения не сохранятся.');
-      });
+      })
+      .finally(() => Loaded(true));
   }, []);
   useEffect(() => {
-    if (ready) store(data).catch(() => N('Не удалось сохранить библиотеку'));
+    if (!ready || stored.current === data) return;
+    stored.current = data;
+    store(data).catch(() => N('Не удалось сохранить библиотеку'));
   }, [data, ready]);
   const books = data.books,
     cabinet = data.cabinets[cab] || data.cabinets[0],
@@ -343,21 +354,12 @@ function App() {
   useEffect(() => {
     if (audio.current) audio.current.g.gain.value = volume;
   }, [volume]);
-  function shift(dir) {
-    D((x) => {
-      const a = [...x.books],
-        i = a.findIndex((b) => b.id === id),
-        peers = a
-          .map((b, j) => [b, j])
-          .filter(
-            ([b]) => b.cabinet === book.cabinet && b.shelf === book.shelf,
-          ),
-        k = peers.findIndex(([, j]) => j === i),
-        j = peers[k + dir]?.[1];
-      if (j !== undefined) [a[i], a[j]] = [a[j], a[i]];
-      return { ...x, books: a };
-    });
-  }
+  const positionBook = (id, shelf, x, options) =>
+    D((old) => ({
+      ...old,
+      books: place(old.books, featured, id, shelf, x, options),
+    }));
+  const shift = (dir) => positionBook(book.id, book.shelf, null, { step: dir });
   const visibleBooks =
     page === 'list'
       ? books.filter((b) =>
@@ -393,6 +395,7 @@ function App() {
     Q('');
     P('list');
   };
+  if (!loaded) return <div className="app" aria-busy="true" />;
   return (
     <div
       className={'app ' + season + (page === 'library' ? ' cozy-library' : '')}
@@ -402,7 +405,8 @@ function App() {
           <Icon name="back" />
         </button>
         <div className="brand">
-          ❦ FolioBook ❦<small>ЛИЧНАЯ БИБЛИОТЕКА</small>
+          FolioBook
+          <Flourish />
         </div>
         <button onClick={findBook} aria-label="Поиск">
           <Icon name="search" />
@@ -414,6 +418,7 @@ function App() {
           <>
             <div className="cozy-head">
               <div className="cozy-top">
+                <Crest />
                 <div className="cozy-title">
                   <select
                     aria-label="Коллекция"
@@ -436,6 +441,11 @@ function App() {
                     в коллекции
                   </small>
                 </div>
+                <SeasonPicker
+                  season={season}
+                  mode={data.season}
+                  onSelect={(season) => D((x) => ({ ...x, season }))}
+                />
                 <button aria-label="Поиск" onClick={findBook}>
                   <Icon name="search" />
                 </button>
@@ -491,11 +501,12 @@ function App() {
                 <div className="cozy-edit-note">
                   {favoritesOnly
                     ? 'Нажмите ★, чтобы убрать книгу из избранного.'
-                    : 'Перетащите книгу пальцем. Зажмите для поворота и других действий.'}
+                    : 'Потяните книгу на свободное место. Удерживайте для поворота.'}
                 </div>
               )}
             </div>
             <OpenShelves
+              season={season}
               favoritesOnly={favoritesOnly}
               key={cab}
               books={books.filter((b) => b.cabinet === cab)}
@@ -507,22 +518,18 @@ function App() {
                 open(b);
                 P('viewer');
               }}
-              onTurn={(b, faceOut) => updateBook(b.id, { faceOut })}
+              onTurn={(b, faceOut) =>
+                positionBook(b.id, b.shelf, null, {
+                  turn: faceOut,
+                  favorites: favoritesOnly,
+                })
+              }
               onFeature={feature}
               onAdd={add}
               onNewShelf={newShelf}
-              onMove={(v, dest, target, after) =>
-                D((x) => {
-                  const b = x.books.find((b) => b.id === v);
-                  if (!b) return x;
-                  const a = x.books.filter((b) => b.id !== v);
-                  const at = a.findIndex((b) => b.id === target);
-                  a.splice(at < 0 ? a.length : at + (after ? 1 : 0), 0, {
-                    ...b,
-                    shelf: dest,
-                    cabinet: cab,
-                  });
-                  return { ...x, books: a };
+              onMove={(v, dest, x) =>
+                positionBook(v, dest, x, {
+                  favorites: favoritesOnly && x != null,
                 })
               }
             />
@@ -542,6 +549,7 @@ function App() {
               </button>
             ) : (
               <article className="paper">
+                <Flourish />
                 <small>ВАШ ЭКЗЕМПЛЯР</small>
                 <h1>{book.title}</h1>
                 <p>{book.author}</p>
@@ -582,7 +590,11 @@ function App() {
                     : '☆ Добавить в избранное'}
                 </button>
                 <button
-                  onClick={() => updateBook(id, { faceOut: !showCover(book) })}
+                  onClick={() =>
+                    positionBook(id, book.shelf, null, {
+                      turn: !showCover(book),
+                    })
+                  }
                 >
                   {showCover(book)
                     ? 'Повернуть корешком'
@@ -594,7 +606,12 @@ function App() {
                     value={book.cabinet}
                     onChange={(e) => {
                       selectCab(e);
-                      updateBook(id, { cabinet: +e.target.value, shelf: 0 });
+                      updateBook(id, {
+                        cabinet: +e.target.value,
+                        shelf: 0,
+                        shelfX: undefined,
+                        favoriteX: undefined,
+                      });
                     }}
                   >
                     {data.cabinets.map((c, i) => (
@@ -610,7 +627,7 @@ function App() {
                     value={book.shelf}
                     onChange={(e) => {
                       S(+e.target.value);
-                      updateBook(id, { shelf: +e.target.value });
+                      positionBook(id, +e.target.value);
                     }}
                   >
                     {Array.from(
@@ -656,6 +673,7 @@ function App() {
         )}
         {page === 'add' && (
           <article className="paper">
+            <Flourish />
             <small>ПОПОЛНЕНИЕ КОЛЛЕКЦИИ</small>
             <h1>{draft.id ? 'Редактирование' : 'Новая книга'}</h1>
             <div className="pair">
@@ -750,6 +768,7 @@ function App() {
         )}
         {page === 'list' && (
           <article className="paper">
+            <Flourish />
             <h1>Все книги</h1>
             <input
               autoFocus
@@ -775,6 +794,7 @@ function App() {
         )}
         {page === 'stats' && (
           <article className="paper">
+            <Flourish />
             <h1>Моя статистика</h1>
             {['В планах', 'Читаю', 'Прочитано'].map((s) => (
               <div className="stat" key={s}>
@@ -786,6 +806,7 @@ function App() {
         )}
         {page === 'settings' && (
           <article className="paper">
+            <Flourish />
             <small>АТМОСФЕРА</small>
             <h1>Настройки</h1>
             <h2>Времена года</h2>

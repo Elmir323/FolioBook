@@ -4,6 +4,11 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 export default function Book3D({ book }) {
   const ref = useRef(null);
+  const rotation = useRef({ id: book.id, x: 0.075, y: 0.52 });
+  const ribbon = useRef();
+  useEffect(() => {
+    ribbon.current?.(book.status === 'Читаю');
+  }, [book.status]);
   useEffect(() => {
     const host = ref.current;
     let R;
@@ -28,8 +33,7 @@ export default function Book3D({ book }) {
     R.outputEncoding = THREE.sRGBEncoding;
     R.toneMapping = THREE.ACESFilmicToneMapping;
     R.toneMappingExposure = 0.84;
-    R.shadowMap.enabled = true;
-    R.shadowMap.type = THREE.PCFSoftShadowMap;
+
     host.appendChild(R.domElement);
     const S = new THREE.Scene(),
       cam = new THREE.PerspectiveCamera(36, 1, 0.1, 50),
@@ -60,7 +64,8 @@ export default function Book3D({ book }) {
     const satin = book.material === 'satin',
       linen = book.material === 'linen';
     const roughness = satin ? 0.27 : linen ? 0.88 : 0.59;
-    // A linear height field keeps the grain independent of the photo colours.
+    // Red encodes relief, green roughness and blue the metallic foil mask.
+    // These channels stay linear even when the albedo is a user photo.
     let seed = 1337;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     function relief(map, side) {
@@ -73,6 +78,7 @@ export default function Book3D({ book }) {
             y = Math.floor(i / W);
           const foil =
             !book[side] &&
+            pixels.data[i * 4] - pixels.data[i * 4 + 2] > 80 &&
             pixels.data[i * 4] > 177 &&
             pixels.data[i * 4 + 2] < 166;
           const weave = linen
@@ -87,10 +93,9 @@ export default function Book3D({ book }) {
                   1 - Math.abs((side === 'back' ? W - x : x) - 21) / 6,
                 ) * 68;
           const value = 123 + grain + weave + (foil ? 57 : 0) - seam;
-          pixels.data[i * 4] =
-            pixels.data[i * 4 + 1] =
-            pixels.data[i * 4 + 2] =
-              value;
+          pixels.data[i * 4] = value;
+          pixels.data[i * 4 + 1] = foil ? 79 : roughness * 255 + grain * 0.4;
+          pixels.data[i * 4 + 2] = foil ? 86 : 0;
         }
         ctx.putImageData(pixels, 0, 0);
       });
@@ -105,10 +110,14 @@ export default function Book3D({ book }) {
       const map = tex(side === 'spine' ? 128 : 420, 640, (x) =>
         paintBinding(x, book, side),
       );
+      const finish = relief(map, side);
       const m = new THREE.MeshStandardMaterial({
         map,
-        roughness,
-        bumpMap: relief(map, side),
+        roughness: 1,
+        roughnessMap: finish,
+        metalness: 1,
+        metalnessMap: finish,
+        bumpMap: finish,
         bumpScale: satin ? 0.004 : 0.018,
       });
       if (book[side])
@@ -132,8 +141,27 @@ export default function Book3D({ book }) {
       return m;
     }
     const paper = tex(512, 128, (x, W, H) => {
-        x.fillStyle = '#e8dcc2';
+        const block = x.createLinearGradient(0, 0, W, 0);
+        for (const [stop, tone] of [
+          [0, '#9f784a'],
+          [0.05, '#dec796'],
+          [0.23, '#fff0ca'],
+          [0.73, '#efdbb4'],
+          [0.96, '#dac296'],
+          [1, '#92663c'],
+        ])
+          block.addColorStop(stop, tone);
+        x.fillStyle = block;
         x.fillRect(0, 0, W, H);
+        // Folded signatures cast shallow recesses along the page block.
+        for (let i = 0; i < W; i += 27) {
+          const seam = x.createLinearGradient(i, 0, i + 7, 0);
+          seam.addColorStop(0, '#613f2049');
+          seam.addColorStop(0.5, '#ffe6a059');
+          seam.addColorStop(1, '#ffffff00');
+          x.fillStyle = seam;
+          x.fillRect(i, 0, 7, H);
+        }
         for (let i = 0; i < W; i += 1 + Math.floor(random() * 4)) {
           x.fillStyle = 'rgba(110,76,42,' + (0.08 + random() * 0.31) + ')';
           x.fillRect(i, 0, 1, H);
@@ -148,7 +176,7 @@ export default function Book3D({ book }) {
     function mesh(geo, mat, x, y, z) {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
-      m.castShadow = m.receiveShadow = true;
+
       g.add(m);
       return m;
     }
@@ -214,6 +242,70 @@ export default function Book3D({ book }) {
         0,
       );
     }
+    // A double-sided silk strip emerges between the pages and folds over
+    // the top board. The two shorter centre vertices form a swallowtail.
+    const silk = tex(96, 96, (ctx, W, H) => {
+      const fold = ctx.createLinearGradient(0, 0, W, 0);
+      ['#661324', '#ca3842', '#8c1726', '#ff6560', '#700e18'].forEach((v, i) =>
+        fold.addColorStop(i / 4, v),
+      );
+      ctx.fillStyle = fold;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#ffc97c';
+      ctx.fillRect(5, 0, 3, H);
+      ctx.fillRect(W - 8, 0, 3, H);
+      ctx.fillStyle = '#4b0e1140';
+      for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1);
+    });
+    const path = [
+      [0, -0.05],
+      [0, 0.02],
+      [d * 0.32, 0.046],
+      [d / 2, 0.034],
+      [d / 2 + 0.02, 0.008],
+      [d / 2 + 0.018, -0.21],
+      [d / 2 + 0.04, -0.47],
+      [d / 2 + 0.025, -0.76],
+    ];
+    const vertices = [],
+      uv = [],
+      indices = [];
+    path.forEach(([z, y], i) => {
+      for (let j = 0; j < 3; j++) {
+        vertices.push(
+          (j - 1) * Math.min(0.115, w * 0.08),
+          y + (i === path.length - 1 && j === 1 ? 0.13 : 0),
+          z,
+        );
+        uv.push(j / 2, 1 - i / (path.length - 1));
+        const k = i * 3 + j;
+        if (i && j) indices.push(k - 4, k - 1, k, k - 4, k, k - 3);
+      }
+    });
+    const strip = new THREE.BufferGeometry();
+    strip.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute(vertices, 3),
+    );
+    strip.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    strip.setIndex(indices);
+    strip.computeVertexNormals();
+    const bookmark = mesh(
+      strip,
+      new THREE.MeshStandardMaterial({
+        map: silk,
+        roughness: 0.45,
+        side: THREE.DoubleSide,
+      }),
+      w * 0.36,
+      h / 2,
+      0,
+    );
+    bookmark.visible = book.status === 'Читаю';
+    ribbon.current = (visible) => {
+      bookmark.visible = visible;
+      draw();
+    };
     S.add(new THREE.HemisphereLight(0xfff5dd, 0x483932, 0.92));
     const key = new THREE.DirectionalLight(0xffecd4, 1.32);
     key.position.set(-3, 5, 7);
@@ -221,7 +313,10 @@ export default function Book3D({ book }) {
     const rim = new THREE.DirectionalLight(0xffcb85, 1.15);
     rim.position.set(3, 2, -4);
     S.add(rim);
-    g.rotation.set(0.075, 0.52, 0);
+    if (rotation.current.id !== book.id)
+      rotation.current = { id: book.id, x: 0.075, y: 0.52 };
+    g.rotation.set(rotation.current.x, rotation.current.y, 0);
+    let pending = 0;
     let dx,
       dy,
       rx,
@@ -243,12 +338,30 @@ export default function Book3D({ book }) {
           -1.3,
           Math.min(1.3, rx + (e.clientY - dy) * 0.009),
         );
-        draw();
+        rotation.current.x = g.rotation.x;
+        rotation.current.y = g.rotation.y;
+        if (!pending)
+          pending = requestAnimationFrame(() => {
+            pending = 0;
+            draw();
+          });
       }
     };
     canvas.onpointerup = canvas.onpointercancel = () => (down = false);
     function draw() {
-      if (!dead) R.render(S, cam);
+      if (dead) return;
+      const silhouette =
+        Math.abs(Math.cos(g.rotation.y)) * w +
+        Math.abs(Math.sin(g.rotation.y)) * d;
+      host.style.setProperty(
+        '--spread',
+        Math.min(1.18, 0.24 + (0.69 * silhouette) / w).toFixed(3),
+      );
+      host.style.setProperty(
+        '--shade',
+        (0.92 - 0.46 * Math.abs(Math.sin(g.rotation.x))).toFixed(3),
+      );
+      R.render(S, cam);
     }
     function resize() {
       const W = host.clientWidth,
@@ -272,6 +385,8 @@ export default function Book3D({ book }) {
     resize();
     return () => {
       dead = true;
+      ribbon.current = null;
+      cancelAnimationFrame(pending);
       ro.disconnect();
       S.traverse((o) => {
         o.geometry?.dispose();

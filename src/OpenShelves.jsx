@@ -1,10 +1,11 @@
 import React, { useRef, useState, useEffect } from 'react';
 import Binding from './Binding.jsx';
-export function isFaceOut(b, featured, count) {
-  return b.faceOut ?? (featured.includes(b.id) || !!b.front || count <= 2);
-}
+import { arrange, clamp } from './placement.js';
+import { release, follow, finish } from './shelfDrag.js';
+import { Rim } from './Seasons.jsx';
 export default function OpenShelves({
   favoritesOnly,
+  season,
   books,
   shelves,
   featured,
@@ -18,19 +19,23 @@ export default function OpenShelves({
   onNewShelf,
 }) {
   const [menu, setMenu] = useState(null);
-  const [drag, Drag] = useState(null);
+
   const pointer = useRef(null),
     suppress = useRef(false),
     dialog = useRef(null);
   function clear() {
-    const p = pointer.current;
-    if (!p) return;
-    clearTimeout(p.timer);
-    cancelAnimationFrame(p.frame);
-    p.mark?.classList.remove('cozy-drop');
+    release(pointer.current);
     pointer.current = null;
   }
-  useEffect(() => clear, []);
+  useEffect(() => {
+    window.addEventListener('blur', clear);
+    window.addEventListener('resize', clear);
+    return () => {
+      clear();
+      window.removeEventListener('blur', clear);
+      window.removeEventListener('resize', clear);
+    };
+  }, [favoritesOnly]);
   useEffect(() => {
     if (!menu) return;
     const d = dialog.current;
@@ -42,12 +47,20 @@ export default function OpenShelves({
       document.body.style.overflow = old;
     };
   }, [menu]);
-  function begin(e, b, front) {
+  function begin(e, item) {
+    const { book: b, front } = item;
     if (!e.isPrimary || e.button !== 0) return;
     suppress.current = false;
     clear();
+    const bounds = e.currentTarget.parentNode.getBoundingClientRect();
     const p = (pointer.current = {
-      b,
+      book: b,
+      item,
+      rows,
+      bounds,
+      grabX: e.clientX - bounds.left,
+      grabY: e.clientY - bounds.top,
+      startY: e.clientY,
       x: e.clientX,
       y: e.clientY,
       el: e.currentTarget,
@@ -61,29 +74,6 @@ export default function OpenShelves({
       setMenu({ b, front });
     }, 480);
   }
-  function hover(p) {
-    const row = document
-      .elementFromPoint(p.x, p.y)
-      ?.closest('[data-cozy-shelf]');
-    if (p.mark !== row) {
-      p.mark?.classList.remove('cozy-drop');
-      row?.classList.add('cozy-drop');
-      p.mark = row;
-    }
-    const top = document
-      .querySelector('.cozy-head')
-      .getBoundingClientRect().bottom;
-    const bottom = document.querySelector('nav').getBoundingClientRect().top;
-    if (p.y < top + 30 || p.y > bottom - 30)
-      window.scrollBy(0, p.y < top + 30 ? -7 : 7);
-    const strip = row?.querySelector('.cozy-books');
-    if (strip) {
-      const box = strip.getBoundingClientRect();
-      if (p.x < box.left + 22 || p.x > box.right - 22)
-        strip.scrollLeft += p.x < box.left + 22 ? -5 : 5;
-    }
-    p.frame = requestAnimationFrame(() => hover(p));
-  }
   function move(e) {
     const p = pointer.current;
     if (!p || p.held || p.pid !== e.pointerId) return;
@@ -92,55 +82,46 @@ export default function OpenShelves({
       clearTimeout(p.timer);
       suppress.current = true;
       p.active = true;
-      p.frame = requestAnimationFrame(() => hover(p));
     }
     p.x = e.clientX;
     p.y = e.clientY;
-    Drag({ b: p.b, x: p.x, y: p.y });
+    follow(p);
   }
   function end(e, cancel = false) {
     const p = pointer.current;
     if (!p || p.pid !== e.pointerId) return;
+    if (p.active && !cancel) {
+      p.x = e.clientX;
+      p.y = e.clientY;
+      finish(p, favoritesOnly, onMove);
+    }
     clear();
-    Drag(null);
-    if (!p.active || cancel) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    const row = el?.closest('[data-cozy-shelf]');
-    const target = el?.closest('[data-cozy-book]');
-    if (!row || target?.dataset.cozyBook === p.b.id) return;
-    const rect = target?.getBoundingClientRect();
-    const after = rect && e.clientX > rect.left + rect.width / 2;
-    const dest = favoritesOnly ? p.b.shelf : Number(row.dataset.cozyShelf);
-    const first = row.querySelector('[data-cozy-book]');
-    const beforeFirst =
-      !target && first && e.clientX < first.getBoundingClientRect().left;
-    onMove(
-      p.b.id,
-      dest,
-      (beforeFirst ? first : target)?.dataset.cozyBook,
-      after,
-    );
   }
-  function item(b, front) {
-    const height = Math.max(43, Math.min(82, (+b.h || 21) * 3.45));
-    const width = front
-      ? Math.min(30, Math.max(16, (+b.w || 14) * 1.73))
-      : Math.min(12, Math.max(6.8, (+b.d || 3) * 2.42));
+  function item(entry) {
+    const { book: b, front, width, height, x } = entry;
+    const distance = clamp((x - 50) / 50, -1, 1);
     const starred = featured.includes(b.id);
     return (
       <div
         key={b.id}
         className="volume"
         data-cozy-book={b.id}
-        style={{ '--height': height + '%', '--width': width + 'cqw' }}
+        data-x={x}
+        style={{
+          '--height': height + '%',
+          '--width': width + 'cqw',
+          '--center': x + 'cqw',
+          '--board': b.color || '#693525',
+          '--offset': distance * 2.9 + 'cqw',
+          '--skew': -distance * 10 + 'deg',
+          '--shine': 50 - distance * 42 + '%',
+          '--light': 1.075 - 0.29 * distance ** 2,
+          '--depth': (front ? Math.min(1.2, 0.23 * (+b.d || 3)) : 0.25) + 'cqw',
+        }}
       >
         <button
-          className={
-            'cozy-book ' +
-            (front ? 'face-out' : 'spine') +
-            (drag?.b.id === b.id ? ' lifted' : '')
-          }
-          onPointerDown={(e) => begin(e, b, front)}
+          className={'cozy-book ' + (front ? 'face-out' : 'spine')}
+          onPointerDown={(e) => begin(e, entry)}
           onPointerMove={move}
           onPointerUp={(e) => end(e)}
           onPointerCancel={(e) => end(e, true)}
@@ -164,6 +145,8 @@ export default function OpenShelves({
           data-finish={b.material || 'leather'}
           aria-label={b.title}
         >
+          <span className="gilding" aria-hidden="true" />
+          {b.status === 'Читаю' && <span className="silk" aria-hidden="true" />}
           <Binding book={b} side={front ? 'front' : 'spine'} />
         </button>
         {editing && (
@@ -179,13 +162,16 @@ export default function OpenShelves({
       </div>
     );
   }
-  const rows = favoritesOnly
+  const groups = favoritesOnly
     ? [books.filter((b) => featured.includes(b.id))]
     : Array.from({ length: shelves }, () => []);
-  if (!favoritesOnly) for (const b of books) rows[b.shelf]?.push(b);
+  if (!favoritesOnly) for (const b of books) groups[b.shelf]?.push(b);
+  const rows = groups.map((list, i) =>
+    arrange(list, i, featured, favoritesOnly),
+  );
   return (
     <div className={'cozy-shelves ' + (editing ? 'editing' : '')}>
-      {rows.map((list, s) => (
+      {rows.map(({ items, total }, s) => (
         <section
           key={s}
           id={'cozy-shelf-' + s}
@@ -193,16 +179,12 @@ export default function OpenShelves({
           aria-label={favoritesOnly ? 'Избранное' : 'Полка ' + (s + 1)}
           className={'cozy-row bay-' + (s % 3)}
         >
+          <div className="lamplight" aria-hidden="true" />
           <div className="cozy-books">
-            {list.map((b) =>
-              item(
-                b,
-                favoritesOnly
-                  ? b.faceOut !== false
-                  : isFaceOut(b, featured, list.length),
-              ),
-            )}
-            {!list.length &&
+            <div className="rack" style={{ width: total + 'cqw' }}>
+              {items.map(item)}
+            </div>
+            {!items.length &&
               (favoritesOnly ? (
                 <div className="cozy-empty">
                   Нажмите ☆ в режиме редактирования полок, чтобы выбрать книги.
@@ -213,6 +195,34 @@ export default function OpenShelves({
                 </button>
               ))}
           </div>
+          <div className="landing" aria-hidden="true" />
+          <Rim season={season} shelf={s} />
+          {total > 100.01 && (
+            <div className="browse">
+              {[-1, 1].map((dir) => (
+                <button
+                  key={dir}
+                  aria-label={
+                    dir < 0 ? 'Прокрутить влево' : 'Прокрутить вправо'
+                  }
+                  onClick={(e) => {
+                    const strip = e.currentTarget
+                      .closest('section')
+                      .querySelector('.cozy-books');
+                    strip.scrollBy({
+                      left: dir * strip.clientWidth * 0.62,
+                      behavior: matchMedia('(prefers-reduced-motion: reduce)')
+                        .matches
+                        ? 'instant'
+                        : 'smooth',
+                    });
+                  }}
+                >
+                  {dir < 0 ? '‹' : '›'}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       ))}
       {!favoritesOnly && (
@@ -305,11 +315,6 @@ export default function OpenShelves({
             </button>
           </div>
         </dialog>
-      )}
-      {drag && (
-        <div className="cozy-drag" style={{ left: drag.x, top: drag.y }}>
-          <Binding book={drag.b} />
-        </div>
       )}
     </div>
   );

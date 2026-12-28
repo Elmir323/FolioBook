@@ -1,0 +1,442 @@
+/* Use the grain from the back of the cabinet on the surrounding oak panels. */
+:root {
+  color-scheme: dark;
+  --gold: #edc78b;
+  --paper: #ffedcb;
+  --oak:
+    linear-gradient(90deg, #150701a6, #34160733 32%, #1d0a0285),
+    linear-gradient(#260e04a6, #100500d4),
+    url('./walnut.webp') 56% 19%/340% 670%;
+  --inlay: linear-gradient(
+    90deg,
+    #481c08,
+    #b4753e 9%,
+    #f0cc7d 26%,
+    #8f5826 44%,
+    #f7e3a1 52%,
+    #b17539 66%,
+    #eac384 90%,
+    #592604
+  );
+  --pin: radial-gradient(
+    circle at 36% 26%,
+    #fff1b0 4%,
+    #c59144 30%,
+    #824316 57%,
+    #261303 72%
+  );
+  --leather:
+    radial-gradient(ellipse at 47% 0%, #a34c31aa, transparent 85%),
+    linear-gradient(#672718, #46130e);
+  --cut: inset 0 1px #ffdf9f37, inset 0 -2px #130701a3, 0 2px 4px #0d020379;
+}
+body {
+  background: #100703;
+}
+.app,
+.app.cozy-library {
+  background:
+    radial-gradient(ellipse at 45% 0, #5026135e, transparent 60%), #1c0d07;
+  color: var(--paper);
+  box-shadow: 0 0 70px #080200;
+}
+.cozy-head,
+header,
+.scanhead,
+nav,
+.scanfoot {
+  background: var(--oak);
+  border: 0;
+  color: var(--gold);
+  box-shadow:
+    0 5px 15px #090100a3,
+    inset 0 2px #ffc87830,
+    inset 0 -4px 4px #0b03028c;
+}
+.cozy-head:after,
+header:after,
+nav:before {
+  content: '';
+  height: 2px;
+  background: var(--inlay);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-shadow:
+    0 1px #050100,
+    0 -1px #6b381b,
+    0 -4px #120400;
+  pointer-events: none;
+}
+.cozy-head {
+  padding: calc(9px + env(safe-area-inset-top)) 0 12px;
+}
+.cozy-top {
+  padding: 0 13px 8px;
+  gap: 5px;
+}
+.crest {
+  width: 38px;
+  flex: none;
+  margin-right: 3px;
+  filter: drop-shadow(1px 3px 2px #070000);
+}
+.cozy-title select {
+  color: #ffe4ae;
+  text-shadow: 0 2px 2px #130503;
+  font-size: clamp(18px, 5.6vw, 29px);
+  font-family: Georgia, serif;
+  padding-bottom: 0;
+}
+.cozy-title small {
+  color: #e1bf89;
+  font:
+    italic clamp(12px, 3.6vw, 16px) Georgia,
+    serif;
+}
+.cozy-top > button,
+.cozy-head .season-trigger,
+header button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #f6d798;
+  border: 1px solid #9c683c;
+  box-shadow:
+    inset 0 0 0 2px #2a0d02,
+    inset 0 0 0 3px #f3c47842,
+    0 2px 3px #120600;
+  background: radial-gradient(
+    ellipse at 50% -20%,
+    #86502a,
+    #3e1c0e 60%,
+    #210b04
+  );
+  text-shadow: 0 1px 2px #170501;
+}
+.cozy-top > button svg,
+header button svg {
+  width: 20px;
+}
+.cozy-head .season-trigger {
+  font-size: 22px;
+}
+.rail {
+  gap: 7px;
+  padding: 4px 13px 0;
+}
+.rail button,
+.rail select,
+.cozy-new,
+.cozy-empty,
+.paper button,
+.actions button,
+.actions select,
+.scanfoot button:not(.shutter) {
+  background: linear-gradient(#6e40242e, #190b05a1), #462312;
+  border: 1px solid #996439;
+  border-radius: 7px;
+  color: #ffe4b8;
+  box-shadow: var(--cut);
+  text-shadow: 0 1px 2px #1c0b04;
+}
+.rail button,
+.rail select {
+  font:
+    clamp(13px, 3.7vw, 17px) Georgia,
+    serif;
+  min-height: 39px;
+  padding: 6px 10px;
+}
+.rail select {
+  max-width: 180px;
+  background-color: #30170b;
+}
+.rail button {
+  flex: 1;
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+.rail button[aria-pressed='true'],
+.cozy-top button[aria-pressed='true'],
+.actions button[aria-pressed='true'],
+.paper .primary,
+.paper .chosen,
+.studio button[aria-pressed='true'],
+.actions .dismiss,
+.cozy-head .season-dialog button[aria-pressed='true'] {
+  background: var(--leather) !important;
+  color: #ffedbb !important;
+  border: 1px solid #e3b365 !important;
+  box-shadow:
+    inset 0 0 0 2px #350c07,
+    inset 0 0 0 3px #ffc88059,
+    0 2px 5px #100100;
+}
+.rail button[aria-pressed='true'] {
+  text-shadow: 0 2px #310905;
+}
+.cozy-new,
+.cozy-empty {
+  background: var(--oak);
+  font:
+    16px Georgia,
+    serif;
+  color: #efc992;
+}
+.cozy-edit-note {
+  background: #1b0d0875;
+}
+nav {
+  border-radius: 0;
+  box-shadow:
+    0 -6px 19px #120400ad,
+    inset 0 6px 7px #120400a6;
+  padding: 9px 3px calc(6px + env(safe-area-inset-bottom));
+}
+nav:before {
+  bottom: auto;
+  top: 1px;
+  box-shadow:
+    0 -1px #000,
+    0 3px #e0ae5942;
+}
+nav button {
+  border-radius: 4px;
+  position: relative;
+  gap: 3px;
+  color: #e8c89e;
+  text-shadow: 0 1px 2px #000;
+}
+nav button small {
+  font-size: clamp(9px, 2.7vw, 12px);
+}
+nav .active {
+  color: #ffde8c;
+  font-weight: 600;
+  background: radial-gradient(ellipse at center, #e99d3647, transparent 75%);
+}
+nav .active svg {
+  filter: drop-shadow(0 0 5px #eea73f84);
+}
+nav button:nth-child(3) span {
+  border: 2px solid #daa858;
+  background: radial-gradient(at 35% 15%, #ac4b33, #651712 60%, #320904);
+  box-shadow:
+    inset 0 0 0 2px #471007,
+    inset 0 0 0 3px #eba75596,
+    0 0 0 2px #2b0e05,
+    0 4px 8px #140102;
+  width: 50px;
+  height: 50px;
+  color: #ffe6a4;
+  margin-top: -22px;
+}
+nav button:nth-child(3) svg {
+  width: 27px;
+  height: 27px;
+}
+nav:after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 5px;
+  right: 5px;
+  height: 6px;
+  pointer-events: none;
+  background:
+    var(--pin) left center/6px 6px no-repeat,
+    var(--pin) right center/6px 6px no-repeat;
+}
+header {
+  padding-inline: 16px;
+}
+.brand {
+  font:
+    27px Georgia,
+    serif;
+  color: #ffdd9c;
+  text-shadow: 0 2px 1px #110302;
+}
+.flourish {
+  display: block;
+  width: 155px;
+  height: 15px;
+  margin: 0 auto;
+  color: #ca914c;
+  opacity: 0.86;
+}
+.paper,
+.actions,
+.notice {
+  background:
+    radial-gradient(ellipse at 48% 0%, #75371449, transparent 470px),
+    linear-gradient(90deg, #1e0b0594, #271109ba 30%, #190804a8), #321b0e;
+  color: #f8e6c8;
+  border: 1px solid #9c693a;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 3px #170701,
+    inset 0 0 0 4px #b080414d,
+    0 12px 27px #0b0304ae;
+  animation: none;
+}
+.paper > .flourish {
+  margin-bottom: 4px;
+}
+.paper h1,
+.paper h2,
+.actions strong,
+.stat strong,
+.paper a,
+.paper > small,
+.scanhead strong {
+  color: #f4ce8e;
+  text-shadow: 0 2px #1b0603;
+}
+.paper h1 {
+  font-weight: 500;
+}
+.paper h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+.paper label,
+.studio strong {
+  color: #f5d29c;
+}
+.paper input,
+.paper textarea,
+.paper select,
+.actions select,
+.edition-size {
+  background: #1b0c06;
+  border: 1px solid #926139;
+  color: #ffeacc;
+  border-radius: 7px;
+  box-shadow: inset 0 2px 7px #0a030283;
+}
+.paper input::placeholder,
+.paper textarea::placeholder {
+  color: #cbae88;
+}
+.paper .result small,
+.edition-size small,
+.paper .scanintro,
+.studio p,
+.studio [role='status'],
+.action-title small,
+.scanfoot p,
+.modelpanel small {
+  color: #e3c49e;
+  opacity: 1;
+}
+.studio .warning {
+  color: #ffbd79;
+}
+.studio,
+.stat {
+  border-color: #a97743a6;
+}
+.actions {
+  border-radius: 18px 18px 0 0;
+}
+.actions > div {
+  padding: 21px 18px calc(18px + env(safe-area-inset-bottom));
+}
+.actions .action-title {
+  color: #f8dba7;
+}
+.actions::backdrop {
+  background: #0b0301ab;
+  backdrop-filter: none;
+}
+.actions .mini {
+  border-radius: 2px;
+  box-shadow:
+    -3px 0 #70351b,
+    0 3px 5px #0b0201;
+}
+.paper .mini {
+  box-shadow:
+    -2px 0 #773218,
+    1px 3px 5px #0f0102;
+}
+.modelpanel {
+  background: radial-gradient(
+    ellipse 56% 78% at 50% 23%,
+    #cc793b55,
+    transparent 88%
+  );
+  padding-bottom: 20px;
+}
+.paper input[type='range'] {
+  accent-color: #daa255;
+}
+.app button:focus-visible,
+.app select:focus-visible {
+  outline: 2px solid #ffdb85;
+  outline-offset: 1px;
+}
+@media (max-width: 415px) {
+  .cozy-top {
+    gap: 3px;
+    padding-inline: 10px;
+  }
+  .crest {
+    width: 33px;
+    margin-right: 1px;
+  }
+  .cozy-title select {
+    font-size: 5.2vw;
+  }
+  .cozy-top > button,
+  .cozy-head .season-trigger {
+    width: 37px;
+    height: 37px;
+  }
+}
+@media (max-width: 365px) {
+  .cozy-top {
+    gap: 2px;
+    padding-inline: 7px;
+  }
+  .crest {
+    width: 27px;
+  }
+  .cozy-title select {
+    font-size: 5vw;
+  }
+  .cozy-top > button,
+  .cozy-head .season-trigger {
+    width: 35px;
+    height: 35px;
+  }
+  .rail {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .rail button,
+  .rail select {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+}
+.physical-book:before {
+  bottom: 5%;
+  height: 9%;
+  left: 12%;
+  right: 8%;
+  background: radial-gradient(
+    ellipse at center,
+    #080200e3 0%,
+    #10050095 30%,
+    transparent 69%
+  );
+  transform: scaleX(var(--spread, 1));
+  opacity: var(--shade, 1);
+}
+.cozy-new {
+  margin-bottom: 26px;
+}

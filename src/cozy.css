@@ -103,55 +103,74 @@ header button {
   background-size: 100% 280.292%;
   background-position: top;
   --floor: 6.3%;
-  --left: 26%;
-  --right: 4%;
 }
 .bay-1 {
   aspect-ratio: 1024/464;
   background-size: 100% 331.035%;
   background-position: 0 51.12%;
   --floor: 8%;
-  --left: 4%;
-  --right: 26%;
 }
 .bay-2 {
   aspect-ratio: 1024/524;
   background-size: 100% 293.13%;
   background-position: bottom;
   --floor: 12%;
-  --left: 22%;
-  --right: 4%;
 }
 .cozy-books {
   position: absolute;
-  inset: 0 var(--right) var(--floor) var(--left);
-  display: flex;
-  align-items: end;
+  inset: 0 0 var(--floor);
   overflow-x: auto;
   overflow-y: hidden;
-  gap: 2px;
   scrollbar-width: none;
-  padding-inline: 2%;
+  overscroll-behavior-x: contain;
+  z-index: 1;
 }
-
-.cozy-books > *:first-child {
-  margin-left: auto;
-}
-.cozy-books > *:last-child {
-  margin-right: auto;
+.rack {
+  position: relative;
+  height: 100%;
 }
 .volume {
-  position: relative;
-  flex: 0 0 var(--width);
-  height: var(--height);
-  isolation: isolate;
-}
-.volume:before {
-  content: '';
   position: absolute;
-  inset: 6% 1px 1px 0;
-  box-shadow: 3px 2px 9px 2px #120501ad;
+  bottom: 0;
+  left: calc(var(--center) - var(--width) / 2);
+  width: var(--width);
+  height: var(--height);
+  transform: translate3d(var(--nudge, 0px), 0, 0);
+  transition: transform 0.15s ease-out;
+}
+.volume.held {
+  opacity: 0;
+  pointer-events: none;
+}
+.volume:before,
+.volume:after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
   z-index: -1;
+}
+/* Light above the midpoint casts each shadow away from the lamp. */
+.volume:before {
+  inset: 7% 0 0;
+  border-radius: 5px 5px 0 0;
+  transform-origin: bottom;
+  transform: skewX(var(--skew)) translateX(var(--offset)) scaleY(0.96);
+  background: linear-gradient(#190a035c, #100603bd);
+  box-shadow: 0 1px 2.3cqw 0.95cqw #1304007a;
+  filter: blur(1.1cqw);
+}
+.volume:after {
+  height: 6%;
+  bottom: -1.5%;
+  left: -25%;
+  width: 150%;
+  background: radial-gradient(
+    ellipse closest-side,
+    #150600ee 12%,
+    #16060199 65%,
+    transparent
+  );
+  transform: translateX(calc(var(--offset) * 0.36));
 }
 .cozy-book {
   position: absolute;
@@ -167,8 +186,10 @@ header button {
     0 0 2px #150500;
   user-select: none;
   -webkit-touch-callout: none;
-  touch-action: pan-x pan-y;
-  transition: transform 0.16s;
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  filter: brightness(var(--light, 1));
 }
 .cozy-book img,
 .cozy-book canvas,
@@ -202,9 +223,9 @@ header button {
 .cozy-book.face-out {
   border-radius: 3px 4px 2px 1px;
   box-shadow:
-    -3px 0 0 #371811,
+    calc(-1 * var(--depth)) 0 0 var(--board),
     0 -1px 1px #f9d988;
-  transform: perspective(500px) rotateY(-6deg);
+  transform: perspective(700px) rotateY(5deg);
   transform-origin: bottom;
 }
 .face-out:after {
@@ -221,15 +242,6 @@ header button {
       #24120b69
     );
 }
-.cozy-book:active {
-  transform: translateY(-4px);
-}
-.cozy-book.lifted {
-  opacity: 0.3;
-}
-.editing .cozy-book {
-  touch-action: none;
-}
 .cozy-star {
   position: absolute;
   top: 0;
@@ -243,21 +255,12 @@ header button {
   height: min(6.8cqw, 32px);
   font-size: 17px;
 }
-.cozy-drop {
-  outline: 2px dashed #ffe2a1;
-  outline-offset: -7px;
-}
-.cozy-drag {
-  position: fixed;
-  pointer-events: none;
-  width: 76px;
-  height: 112px;
-  transform: translate(-50%, -75%) rotate(-7deg);
-  box-shadow: 0 15px 20px #160503aa;
-  z-index: 10;
-}
 .cozy-empty {
-  align-self: center;
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  transform: translate(-50%, -50%);
+  width: max-content;
   max-width: 95%;
   padding: 14px;
   color: #fff1d0;
@@ -417,8 +420,7 @@ nav button:nth-child(3) span {
 }
 
 .cozy-row {
-  content-visibility: auto;
-  contain-intrinsic-size: auto none;
+  overflow: hidden;
 }
 .modelpanel:has(.flat-cover) small {
   display: none;
