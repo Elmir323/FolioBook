@@ -138,28 +138,6 @@
   mix-blend-mode: screen;
   opacity: 0.45;
 }
-.sh-title {
-  font:
-    normal min(14vw, 8.3vh, 68px)/1.15 Georgia,
-    serif;
-  letter-spacing: 0.075em;
-  padding-left: 0.075em;
-  margin-top: 6%;
-  background: linear-gradient(#fff5ca 14%, #efbb67 62%, #ae6426 90%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 3px #060200);
-}
-.sh-caption {
-  font:
-    500 min(2.7vw, 1.85vh, 13px) system-ui,
-    sans-serif;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: #d9af7d;
-  margin-top: 3%;
-}
 .sh-track {
   position: relative;
   background: #9c643f68;

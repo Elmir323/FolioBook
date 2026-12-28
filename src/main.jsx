@@ -12,7 +12,8 @@ import './cozy.css';
 import './atmosphere.css';
 import './oak.css';
 import { Flourish } from './Manuscript.jsx';
-import Weather, { names, useSeason, SeasonPicker } from './Seasons.jsx';
+import { bookSound } from './bookSounds.js';
+import Weather, { useSeason } from './Seasons.jsx';
 import CoverStudio from './CoverStudio.jsx';
 const seed = [
   ['Гордость и предубеждение', 'Джейн Остин', '#783a35', 21, 14, 3],
@@ -55,7 +56,6 @@ const blank = () => ({
 const initial = {
   books: seed,
   cabinets: [{ name: 'Моя библиотека', shelves: 3, hero: 'demo0' }],
-  season: 'auto',
 };
 const db = () =>
   new Promise((resolve, reject) => {
@@ -103,7 +103,10 @@ function App() {
     [busy, B] = useState(false),
     [sound, U] = useState(false),
     [volume, V] = useState(0.25);
-  const season = useSeason(data.season);
+  const [effects, setEffects] = useState(
+    () => localStorage.getItem('book-sounds') !== 'off',
+  );
+  const season = useSeason();
   const audio = useRef(null);
   const [loaded, Loaded] = useState(false);
   const [editing, Edit] = useState(false);
@@ -170,6 +173,7 @@ function App() {
       cabinets: x.cabinets.map((c, i) => (i === cab ? { ...c, ...patch } : c)),
     }));
   const open = (b) => {
+    bookSound('open');
     C(b.cabinet);
     S(b.shelf);
     I(b.id);
@@ -354,11 +358,13 @@ function App() {
   useEffect(() => {
     if (audio.current) audio.current.g.gain.value = volume;
   }, [volume]);
-  const positionBook = (id, shelf, x, options) =>
+  const positionBook = (id, shelf, x, options) => {
+    bookSound('place');
     D((old) => ({
       ...old,
       books: place(old.books, featured, id, shelf, x, options),
     }));
+  };
   const shift = (dir) => positionBook(book.id, book.shelf, null, { step: dir });
   const visibleBooks =
     page === 'list'
@@ -445,11 +451,6 @@ function App() {
                     в коллекции
                   </small>
                 </div>
-                <SeasonPicker
-                  season={season}
-                  mode={data.season}
-                  onSelect={(season) => D((x) => ({ ...x, season }))}
-                />
                 <button aria-label="Поиск" onClick={findBook}>
                   <Icon name="search" />
                 </button>
@@ -805,25 +806,6 @@ function App() {
             <Flourish />
             <small>АТМОСФЕРА</small>
             <h1>Настройки</h1>
-            <h2>Времена года</h2>
-            <p>
-              {data.season === 'auto'
-                ? 'Сейчас по календарю — ' +
-                  names[season].toLowerCase() +
-                  '. Сезон меняется сам.'
-                : 'Выбран режим «' + names[season] + '».'}
-            </p>
-            <div className="seasonchoices">
-              {Object.entries(names).map(([v, l]) => (
-                <button
-                  key={v}
-                  className={data.season === v ? 'chosen' : ''}
-                  onClick={() => D((x) => ({ ...x, season: v }))}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
             <h2>Шкафы</h2>
             <select value={cab} onChange={selectCab}>
               {data.cabinets.map((c, i) => (
@@ -864,6 +846,17 @@ function App() {
                   {featured.includes(b.id) ? '★' : '☆'} {b.title}
                 </button>
               ))}
+            <h2>Звуки книг</h2>
+            <button
+              aria-pressed={effects}
+              onClick={() => {
+                localStorage.setItem('book-sounds', effects ? 'off' : 'on');
+                setEffects(!effects);
+                if (!effects) bookSound('open');
+              }}
+            >
+              {effects ? 'Выключить звук книг' : 'Включить звук книг'}
+            </button>
             <h2>Звук камина</h2>
             <button onClick={toggleSound}>
               {sound ? 'Выключить' : 'Включить'}

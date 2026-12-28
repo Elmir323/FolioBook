@@ -2,20 +2,12 @@ import { createPortal } from 'react-dom';
 import { paintRim, sprite, randomStream } from './seasonArt.js';
 
 import React, { useEffect, useState } from 'react';
-export const names = {
-  auto: 'По календарю',
-  normal: 'Без эффектов',
-  winter: 'Зима',
-  spring: 'Весна',
-  summer: 'Лето',
-  autumn: 'Осень',
-};
 function current() {
   return ['winter', 'spring', 'summer', 'autumn'][
     Math.floor(((new Date().getMonth() + 1) % 12) / 3)
   ];
 }
-export function useSeason(mode) {
+export function useSeason() {
   const [local, set] = useState(current);
   useEffect(() => {
     const update = () => set(current());
@@ -26,7 +18,7 @@ export function useSeason(mode) {
       document.removeEventListener('visibilitychange', update);
     };
   }, []);
-  return mode === 'auto' || !mode ? local : mode;
+  return local;
 }
 export const Rim = React.memo(function Rim({ season, shelf }) {
   const ref = React.useRef(null);
@@ -44,58 +36,6 @@ export const Rim = React.memo(function Rim({ season, shelf }) {
     />
   );
 });
-export function SeasonPicker({ season, mode, onSelect }) {
-  const ref = React.useRef(null);
-  return (
-    <>
-      <button
-        className="season-trigger"
-        aria-label={'Времена года · ' + names[season]}
-        onClick={() => ref.current.showModal()}
-      >
-        <span aria-hidden="true">
-          {
-            { winter: '❄︎', summer: '☼', spring: '✿', autumn: '❧', normal: '☼' }[
-              season
-            ]
-          }
-        </span>
-      </button>
-      <dialog
-        className="actions season-dialog"
-        aria-label="Времена года"
-        ref={ref}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) ref.current.close();
-        }}
-      >
-        <div>
-          <strong>Времена года</strong>
-          <div className="seasonchoices">
-            {Object.entries(names).map(([value, label]) => (
-              <button
-                key={value}
-                aria-pressed={value === mode}
-                onClick={() => {
-                  onSelect(value);
-                  ref.current.close();
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <button className="dismiss" onClick={() => ref.current.close()}>
-            Закрыть
-          </button>
-        </div>
-      </dialog>
-    </>
-  );
-}
-
-// Mount at the document root, above every shelf stacking context. Draw once
-// without motion for reduced-motion users, including Android animation scale 0.
 export default React.memo(function Weather({ season }) {
   const ref = React.useRef(null);
   useEffect(() => {

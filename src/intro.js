@@ -37,8 +37,6 @@ export function playIntro() {
    </svg>
    <div class="sh-mark"><img src="./shabash.webp" alt=""><i></i><b></b></div>
   </div>
-  <div class="sh-title">Шабаш</div>
-  <div class="sh-caption">Личная библиотека</div>
   <div class="sh-track"><div class="sh-fill"></div><div class="sh-tip"></div></div>
  </div>`;
   root.inert = true;
@@ -123,19 +121,6 @@ export function playIntro() {
     1670,
     'ease-in-out',
   );
-  for (const [s, delay] of [
-    ['title', 650],
-    ['caption', 1030],
-  ])
-    animate(
-      select(s),
-      [
-        { opacity: 0, transform: 'translateY(14px)' },
-        { opacity: 1, transform: 'translateY(0)' },
-      ],
-      920,
-      delay,
-    );
   animate(select('track'), [{ opacity: 0 }, { opacity: 1 }], 400, 120);
   const progress = 'cubic-bezier(.28,.08,.25,.97)';
   animate(
