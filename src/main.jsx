@@ -11,7 +11,7 @@ import './upgrade.css';
 import './cozy.css';
 import './atmosphere.css';
 import './oak.css';
-import { Crest, Flourish } from './Manuscript.jsx';
+import { Flourish } from './Manuscript.jsx';
 import Weather, { names, useSeason, SeasonPicker } from './Seasons.jsx';
 import CoverStudio from './CoverStudio.jsx';
 const seed = [
@@ -405,7 +405,7 @@ function App() {
           <Icon name="back" />
         </button>
         <div className="brand">
-          FolioBook
+          Шабаш
           <Flourish />
         </div>
         <button onClick={findBook} aria-label="Поиск">
@@ -418,7 +418,11 @@ function App() {
           <>
             <div className="cozy-head">
               <div className="cozy-top">
-                <Crest />
+                <img
+                  src="./shabash.webp"
+                  className="crest sh-badge"
+                  alt="Шабаш"
+                />
                 <div className="cozy-title">
                   <select
                     aria-label="Коллекция"
@@ -480,11 +484,7 @@ function App() {
                 <select
                   aria-label="Перейти к полке"
                   value=""
-                  onChange={(e) =>
-                    e.target.value === 'new'
-                      ? newShelf()
-                      : jump(Number(e.target.value))
-                  }
+                  onChange={(e) => jump(Number(e.target.value))}
                 >
                   <option disabled value="">
                     К полке
@@ -494,7 +494,6 @@ function App() {
                       Полка {i + 1}
                     </option>
                   ))}
-                  <option value="new">＋ Создать полку</option>
                 </select>
               </div>
               {editing && (
@@ -717,9 +716,6 @@ function App() {
                       <Icon name="camera" />
                     )}
                     {label}
-                  </button>
-                  <button className="gallery" onClick={() => Scan(side)}>
-                    Сканировать
                   </button>
                 </div>
               ))}
@@ -952,6 +948,9 @@ function App() {
     </div>
   );
 }
+import './intro.css';
+import { playIntro } from './intro.js';
+playIntro();
 createRoot(document.getElementById('root')).render(<App />);
 if (
   'serviceWorker' in navigator &&

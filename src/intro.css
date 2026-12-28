@@ -1,0 +1,230 @@
+.sh-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    #552008 0,
+    #240d04 43%,
+    #100602 82%
+  );
+  color: #e7b465;
+  user-select: none;
+}
+.sh-border {
+  position: absolute;
+  inset: calc(17px + env(safe-area-inset-top)) 16px
+    calc(17px + env(safe-area-inset-bottom));
+  border: 1px solid #bd874558;
+  box-shadow:
+    0 0 0 4px #150900,
+    inset 0 0 0 4px #180903,
+    inset 0 0 0 5px #9f673629;
+}
+.sh-border svg {
+  position: absolute;
+  width: min(18vw, 14vh, 105px);
+  opacity: 0.8;
+}
+.sh-border svg:nth-child(1) {
+  left: -2px;
+  top: -2px;
+}
+.sh-border svg:nth-child(2) {
+  right: -2px;
+  top: -2px;
+  transform: scaleX(-1);
+}
+.sh-border svg:nth-child(3) {
+  left: -2px;
+  bottom: -2px;
+  transform: scaleY(-1);
+}
+.sh-border svg:nth-child(4) {
+  right: -2px;
+  bottom: -2px;
+  transform: scale(-1);
+}
+.sh-center {
+  position: relative;
+  width: min(78vw, 48vh, 380px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sh-seal {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.sh-aura {
+  position: absolute;
+  inset: -34%;
+  background: radial-gradient(
+    closest-side,
+    #ffb04164,
+    #ef720036 50%,
+    transparent 82%
+  );
+}
+.sh-dial {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  color: #edb361;
+}
+.sh-mark {
+  position: relative;
+  width: 80%;
+  aspect-ratio: 1;
+  border: 2px solid #b07833;
+  box-shadow:
+    0 0 0 2px #331202,
+    0 0 0 3px #ffcf769e,
+    0 12px 32px #130600bf,
+    inset 0 0 30px #000;
+  overflow: hidden;
+  border-radius: 50%;
+  isolation: isolate;
+  background: #240b01;
+}
+.sh-mark img {
+  position: absolute;
+  top: 5%;
+  left: 4%;
+  width: 92%;
+  height: 92%;
+  mask-image: radial-gradient(
+    ellipse closest-side,
+    black 88%,
+    transparent 100%
+  );
+  transform: scale(1.06);
+}
+.sh-mark i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 20%,
+    #ffd17852 44%,
+    #fff3bfce 50%,
+    #ffb53236 57%,
+    transparent 75%
+  );
+  mix-blend-mode: screen;
+  transform: translateX(110%);
+}
+.sh-mark b {
+  position: absolute;
+  width: 21%;
+  aspect-ratio: 1;
+  left: 39.5%;
+  top: 65%;
+  background: radial-gradient(
+    closest-side,
+    #fff6ad,
+    #ff4b0d 13%,
+    #ee150285 40%,
+    transparent
+  );
+  mix-blend-mode: screen;
+  opacity: 0.45;
+}
+.sh-title {
+  font:
+    normal min(14vw, 8.3vh, 68px)/1.15 Georgia,
+    serif;
+  letter-spacing: 0.075em;
+  padding-left: 0.075em;
+  margin-top: 6%;
+  background: linear-gradient(#fff5ca 14%, #efbb67 62%, #ae6426 90%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 3px #060200);
+}
+.sh-caption {
+  font:
+    500 min(2.7vw, 1.85vh, 13px) system-ui,
+    sans-serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #d9af7d;
+  margin-top: 3%;
+}
+.sh-track {
+  position: relative;
+  background: #9c643f68;
+  height: 2px;
+  width: 74%;
+  margin: 13% 0 3%;
+}
+.sh-track:after,
+.sh-track:before,
+.sh-tip:after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  background: #e9af56;
+  transform: rotate(45deg);
+}
+.sh-track:after {
+  left: calc(100% - 4px);
+}
+.sh-tip,
+.sh-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+}
+.sh-fill {
+  background: linear-gradient(90deg, #c68637, #ffedaf);
+  box-shadow: 0 0 9px #ff9f35;
+}
+.sh-tip:after {
+  background: white;
+  box-shadow:
+    0 0 8px 2px #ffc551,
+    0 0 20px 3px #ff7500;
+}
+.sh-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sh-dust i {
+  position: absolute;
+  aspect-ratio: 1;
+  background: #ffe290;
+  border-radius: 50%;
+  box-shadow:
+    0 0 5px #fca243,
+    0 0 11px #ff6600;
+}
+.sh-badge {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #9c653a;
+}
+.scanactions:after {
+  content: '';
+  width: 28%;
+}
+.scanactions button:first-child {
+  width: 28%;
+  padding-inline: 0;
+}
+.sh-mark {
+  clip-path: circle(50%);
+  -webkit-mask-image: radial-gradient(circle, black 70%, transparent 71%);
+}
