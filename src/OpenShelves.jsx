@@ -6,6 +6,9 @@ import { Rim } from './Seasons.jsx';
 import { candlePosition } from './lights.js';
 import './lamps.css';
 
+// Android WebView 101 does not understand container-query units. Measure once
+// per shelf container, not per book, and track orientation changes.
+const units = value => 'calc(var(--shelf-unit) * ' + value + ')';
 function Candle({ items, shelf }) {
   const x = candlePosition(items, shelf);
   const size = x === null ? 'votive' : shelf % 2 === 0 ? 'short' : '';
@@ -32,6 +35,16 @@ export default function OpenShelves({
   onAdd,
   onNewShelf,
 }) {
+  const shelfContainer = useRef(null);
+  React.useLayoutEffect(() => {
+    if (CSS.supports('width', '1cqw')) return;
+    const el = shelfContainer.current;
+    const measure = () => el.style.setProperty('--shelf-unit', (el.clientWidth / 100) + 'px');
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const [menu, setMenu] = useState(null);
 
   const pointer = useRef(null),
@@ -123,14 +136,14 @@ export default function OpenShelves({
         data-x={x}
         style={{
           '--height': height + '%',
-          '--width': width + 'cqw',
-          '--center': x + 'cqw',
+          '--width': units(width),
+          '--center': units(x),
           '--board': b.color || '#693525',
-          '--offset': distance * 2.9 + 'cqw',
+          '--offset': units(distance * 2.9),
           '--skew': -distance * 10 + 'deg',
           '--shine': 50 - distance * 42 + '%',
           '--light': 1.075 - 0.29 * distance ** 2,
-          '--depth': (front ? Math.min(1.2, 0.23 * (+b.d || 3)) : 0.25) + 'cqw',
+          '--depth': units(front ? Math.min(1.2, 0.23 * (+b.d || 3)) : 0.25),
         }}
       >
         <button
@@ -184,18 +197,18 @@ export default function OpenShelves({
     arrange(list, i, featured, favoritesOnly),
   );
   return (
-    <div className={'cozy-shelves ' + (editing ? 'editing' : '')}>
+    <div ref={shelfContainer} className={'cozy-shelves ' + (editing ? 'editing' : '')}>
       {rows.map(({ items, total }, s) => (
         <section
           key={s}
           id={'cozy-shelf-' + s}
           data-cozy-shelf={s}
           aria-label={favoritesOnly ? 'Избранное' : 'Полка ' + (s + 1)}
-          className={'cozy-row bay-' + (s % 3)}
+          className={'cozy-row bay-' + (s % 3) + (items.length ? ' occupied' : '')}
         >
           <div className="lamplight" aria-hidden="true" />
           <div className="cozy-books">
-            <div className="rack" style={{ width: total + 'cqw' }}>
+            <div className="rack" style={{ width: units(total) }}>
               {items.map(item)}
             </div>
             {!items.length &&

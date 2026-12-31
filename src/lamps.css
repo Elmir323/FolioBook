@@ -15,7 +15,7 @@
 .candle-room .cozy-row .lamplight:after {
   background: radial-gradient(ellipse, #fffcd6, #ffbd4e75 24%, transparent 70%);
 }
-.candle-room .cozy-row:has(.volume):after {
+.candle-room .cozy-row.occupied:after {
   content: '';
   position: absolute;
   pointer-events: none;
@@ -38,8 +38,8 @@ body:has(.candle-room) .atmosphere {
   position: absolute;
   z-index: 3;
   left: var(--wick);
-  bottom: calc(var(--floor) - .6cqw);
-  width: 8cqw;
+  bottom: calc(var(--floor) - calc(var(--shelf-unit) * .6));
+  width: calc(var(--shelf-unit) * 8);
   aspect-ratio: 80 / 196;
   transform: translateX(-50%);
   pointer-events: none;
@@ -66,10 +66,10 @@ body:has(.candle-room) .atmosphere {
     #ff780d3d 31%, #ff731014 60%, transparent);
 }
 .candle.short {
-  width: 6cqw;
+  width: calc(var(--shelf-unit) * 6);
 }
 .candle.votive {
-  width: 3cqw;
+  width: calc(var(--shelf-unit) * 3);
 }
 .candle-room .receiving .candle {
   opacity: .3;

@@ -90,6 +90,7 @@ header button {
   padding: 9px 12px 0;
 }
 .cozy-shelves {
+  --shelf-unit: 1cqw;
   container-type: inline-size;
 }
 .cozy-row {
@@ -156,8 +157,8 @@ header button {
   transform-origin: bottom;
   transform: skewX(var(--skew)) translateX(var(--offset)) scaleY(0.96);
   background: linear-gradient(#190a035c, #100603bd);
-  box-shadow: 0 1px 2.3cqw 0.95cqw #1304007a;
-  filter: blur(1.1cqw);
+  box-shadow: 0 1px calc(var(--shelf-unit) * 2.3) calc(var(--shelf-unit) * 0.95) #1304007a;
+  filter: blur(calc(var(--shelf-unit) * 1.1));
 }
 .volume:after {
   height: 6%;
@@ -251,8 +252,8 @@ header button {
   color: #69271d;
   padding: 0;
   border-radius: 50%;
-  width: min(6.8cqw, 32px);
-  height: min(6.8cqw, 32px);
+  width: min(calc(var(--shelf-unit) * 6.8), 32px);
+  height: min(calc(var(--shelf-unit) * 6.8), 32px);
   font-size: 17px;
 }
 .cozy-empty {
