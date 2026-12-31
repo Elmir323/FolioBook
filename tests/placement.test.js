@@ -83,3 +83,23 @@ test('Legacy back photos never become a shelf orientation', () => {
     assert.equal(books[0].back, 'legacy');
   }
 });
+
+test('book heights stay in shelf-width units across every bay and fit the shortest one', () => {
+  const width = 412;
+  const scale = (548 / 1024) * (1 - 0.063);
+  const shortest = (464 / 1024) * (1 - 0.08) * width;
+  for (const h of [10, 18, 21, 23, 30, 60]) {
+    for (const front of [true, false]) {
+      let books = [{ ...makeBook(1), h, faceOut: front }];
+      const expected = Math.max(43, Math.min(82, h * 3.45)) * scale;
+      for (const shelf of [0, 1, 2, 1, 0, 5, 0]) {
+        books = place(books, [], '1', shelf, 50);
+        const item = row(books, shelf).items[0];
+        assert.equal(item.height, expected);
+        assert.equal(item.front, front);
+        assert.equal(books[0].h, h);
+        assert.ok(item.height * width / 100 <= shortest);
+      }
+    }
+  }
+});

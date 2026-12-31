@@ -135,7 +135,7 @@ export default function OpenShelves({
         data-cozy-book={b.id}
         data-x={x}
         style={{
-          '--height': height + '%',
+          '--height': units(height),
           '--width': units(width),
           '--center': units(x),
           '--board': b.color || '#693525',

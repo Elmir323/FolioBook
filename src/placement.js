@@ -1,4 +1,4 @@
-// Horizontal coordinates are measured in hundredths of the visible shelf.
+// Shelf coordinates and book sizes are measured in hundredths of the visible shelf width.
 // One unit stays proportional through orientation changes and resizing.
 const edge = 2.45,
   gap = 0.68;
@@ -8,11 +8,15 @@ export function clamp(n, a, b) {
 export function isFaceOut(b, featured, count) {
   return b.faceOut ?? (featured.includes(b.id) || !!b.front || count <= 2);
 }
+// Preserve the original top-shelf book scale. The three wooden bays have
+// different heights, so using a percentage of each bay made the same book
+// shrink or grow when moved. This reference also fits the shortest bay.
+const bookHeightScale = (548 / 1024) * (1 - 0.063);
 function measure(book, front) {
   return {
     book,
     front,
-    height: clamp((+book.h || 21) * 3.45, 43, 82),
+    height: clamp((+book.h || 21) * 3.45, 43, 82) * bookHeightScale,
     width: front
       ? clamp((+book.w || 14) * 1.73, 16, 30)
       : clamp((+book.d || 3) * 2.42, 6.8, 12),
