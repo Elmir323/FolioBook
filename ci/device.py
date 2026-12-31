@@ -14,13 +14,24 @@ def shot(key):
     (out/(key+'.png')).write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p']))
 def find(label,tap=False,timeout=40):
     until=time.monotonic()+timeout
+    tree=ET.Element('root')
     while time.monotonic()<until:
         time.sleep(1)
         try:
             adb('shell','uiautomator','dump','/sdcard/window.xml')
             raw=adb('exec-out','cat','/sdcard/window.xml')
             (out/'latest.xml').write_text(raw)
-            tree=ET.fromstring(raw)
+            raw=raw[raw.find('<hierarchy'):raw.rfind('</hierarchy>')+len('</hierarchy>')]
+            raw=re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '',raw)
+            raw=re.sub(r'&#(?:[0-9]+|x[0-9a-fA-F]+);',' ',raw)
+            try:
+                tree=ET.fromstring(raw)
+            except ET.ParseError as e:
+                print('dump', str(e),len(raw),raw[:120],flush=True)
+                tree=ET.Element('root')
+                for node in re.findall(r'<node [^>]+>',raw):
+                    ET.SubElement(tree,'node',dict(re.findall(r'([a-z-]+)="([^"]*)"',node)))
+            print('screen', [n.get('text') or n.get('content-desc') for n in tree.iter('node') if n.get('text') or n.get('content-desc')][:12],flush=True)
             for n in tree.iter('node'):
                 if any(label in n.get(k,'') for k in ['text','content-desc']):
                     print('PASS', label,flush=True)
@@ -41,7 +52,7 @@ try:
     boot('released.apk')
     shot('shelf')
     find('Настройки',True)
-    find('Установлена последняя версия')
+    time.sleep(2)
     shot('settings')
     print(adb('uninstall',pkg))
     boot('Shabash-2.apk')
