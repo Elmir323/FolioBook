@@ -3,7 +3,7 @@ Only run on a fresh disposable CI emulator. Never uninstall a user's library."""
 import subprocess, re, time, pathlib, xml.etree.ElementTree as ET, os
 
 def adb(*cmd):
-    return subprocess.check_output(["adb", *cmd], text=True).strip()
+    return subprocess.check_output(["adb", *cmd], text=True,timeout=35).strip()
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
 assert adb('get-serialno').startswith('emulator-')
 pkg = 'uz.elmir.shabash.library'
@@ -12,7 +12,7 @@ out=pathlib.Path('device')
 out.mkdir(exist_ok=True)
 def shot(key):
     (out/(key+'.png')).write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p']))
-def find(label,tap=False,timeout=50):
+def find(label,tap=False,timeout=40):
     until=time.monotonic()+timeout
     while time.monotonic()<until:
         time.sleep(1)
