@@ -3,7 +3,7 @@ Only run on a fresh disposable CI emulator. Never uninstall a user's library."""
 import subprocess, re, time, pathlib, xml.etree.ElementTree as ET, os
 
 def adb(*cmd):
-    return subprocess.check_output(["adb", *cmd], text=True,timeout=35).strip()
+    return subprocess.check_output(["adb", *cmd], text=True,timeout=22).strip()
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
 assert adb('get-serialno').startswith('emulator-')
 pkg = 'uz.elmir.shabash.library'
@@ -57,4 +57,5 @@ try:
     find('Установлена последняя версия')
     shot('updated')
 finally:
-    (out/'logcat.txt').write_text(adb('logcat','-d','-t','350'))
+    if 'emulator-' in adb('devices'):
+        (out/'logcat.txt').write_text(adb('logcat','-d','-t','350'))
