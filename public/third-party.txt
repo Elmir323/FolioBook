@@ -385,3 +385,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ZXing barcode decoding · Copyright ZXing authors
+
+PDF.js 5.6.205 © 2024 Mozilla Foundation
+Apache License 2.0 (full text above).
+
+fflate 0.6.9 © 2020 Arjun Barrett
+MIT License (full terms above under three).

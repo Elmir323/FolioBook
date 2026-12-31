@@ -73,3 +73,13 @@ test('moving and rotating on full shelves leaves every book accessible', () => {
     assert.equal(count, 28);
   }
 });
+
+test('Legacy back photos never become a shelf orientation', () => {
+  let books = [{ ...makeBook(1), back: 'legacy', front: 'cover' }];
+  for (const turn of [true, false, true]) {
+    books = place(books, ['1'], '1', 0, 52, { turn });
+    assert.equal(row(books).items[0].front, turn);
+    assert.equal(arrange(books, 0, ['1'], true).items[0].front, turn);
+    assert.equal(books[0].back, 'legacy');
+  }
+});

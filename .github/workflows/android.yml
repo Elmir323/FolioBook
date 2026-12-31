@@ -24,6 +24,7 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: node --test tests/*.test.js
+      - run: bash tests/native/run.sh
       - run: npm run build && python3 ci/package.py
       - run: |
           if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ] || [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then

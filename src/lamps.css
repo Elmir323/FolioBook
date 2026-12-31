@@ -1,0 +1,76 @@
+/* These gradients follow the lamp cutouts in walnut.webp. The overlay is
+   fixed to the bay, so scrolling the rack also moves books through light. */
+.cozy-library.normal .lamplight {
+  animation: none;
+}
+.cozy-library.candle-room {
+  background: #100706;
+}
+.candle-room .cozy-row .lamplight {
+  animation: none;
+  opacity: 1;
+  background: radial-gradient(ellipse 51% 118% at 50% var(--lamp-y),
+    #ffd47452, #23090124 31%, #09050b67 75%, #060309ad);
+}
+.candle-room .cozy-row .lamplight:after {
+  background: radial-gradient(ellipse, #fffcd6, #ffbd4e75 24%, transparent 70%);
+}
+.candle-room .cozy-row:has(.volume):after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  inset: 0;
+  background: radial-gradient(ellipse 43% 110% at 50% var(--lamp-y),
+    #ffe6a223, #ffbd4b08 26%, #1e090433 46%, #0d050a51 76%, #07030a76);
+}
+.candle-room .rim {
+  opacity: .66;
+}
+.candle-room .gilding {
+  opacity: .55;
+}
+/* Weather is portalled to the body so it never clips at a shelf boundary. */
+body:has(.candle-room) .atmosphere {
+  opacity: .46;
+}
+.candle {
+  position: absolute;
+  z-index: 3;
+  left: var(--wick);
+  bottom: calc(var(--floor) - .6cqw);
+  width: 8cqw;
+  aspect-ratio: 80 / 196;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: url('./candle.svg') center / contain no-repeat;
+}
+.candle:before,
+.candle:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.candle:before {
+  inset: auto -100% -3%;
+  height: 18%;
+  background: radial-gradient(ellipse, #fe992d70, transparent 68%);
+}
+.candle:after {
+  left: -175%;
+  width: 450%;
+  top: 19%;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  background: radial-gradient(closest-side, #fff8b79e, #ffb93674 10%,
+    #ff780d3d 31%, #ff731014 60%, transparent);
+}
+.candle.short {
+  width: 6cqw;
+}
+.candle.votive {
+  width: 3cqw;
+}
+.candle-room .receiving .candle {
+  opacity: .3;
+}

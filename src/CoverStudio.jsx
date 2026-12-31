@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { analyze, barcode, lookup } from './coverTools.js';
+import { analyze, lookup } from './coverTools.js';
 import Binding from './Binding.jsx';
 const themes = [
   ['classic', 'Тиснение', '#31524a'],
@@ -10,7 +10,9 @@ export default function CoverStudio({ draft, setDraft, query }) {
   const source = draft.original || draft.front;
   const [sample, setSample] = useState(null);
   const [status, setStatus] = useState('');
-  const [code, setCode] = useState('');
+  const photo = useRef(null);
+  const [scanStatus, setScanStatus] = useState('');
+  const [scanning, setScanning] = useState(false);
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [input, setInput] = useState('');
@@ -18,7 +20,6 @@ export default function CoverStudio({ draft, setDraft, query }) {
   const designPreview = draft.title;
   const term =
     input.trim() ||
-    code ||
     draft.isbn ||
     [draft.title, draft.author].filter(Boolean).join(' ') ||
     query;
@@ -35,19 +36,30 @@ export default function CoverStudio({ draft, setDraft, query }) {
       active = false;
     };
   }, [source]);
-  useEffect(() => {
-    let active = true;
-    setCode('');
-    if (draft.back?.startsWith('data:'))
-      barcode(draft.back)
-        .then((v) => {
-          if (active) setCode(v);
-        })
-        .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [draft.back]);
+  async function readISBN(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const src = URL.createObjectURL(file);
+    setScanning(true);
+    setScanStatus('');
+    try {
+      const { barcode } = await import('./isbn.js');
+      const code = await barcode(src);
+      if (code) {
+        setInput(code);
+        setDraft(old => ({ ...old, isbn: code }));
+        setScanStatus('Распознан ISBN ' + code);
+      } else {
+        setScanStatus('Штрихкод не распознан. Снимите его крупнее или введите ISBN.');
+      }
+    } catch {
+      setScanStatus('Не удалось прочитать фото. Введите ISBN вручную.');
+    } finally {
+      URL.revokeObjectURL(src);
+      setScanning(false);
+    }
+  }
   useEffect(() => {
     setLoading(false);
     setStatus('');
@@ -59,7 +71,7 @@ export default function CoverStudio({ draft, setDraft, query }) {
   }, [source, term]);
   async function search() {
     if (!term?.trim()) {
-      setStatus('Снимите штрихкод на задней обложке или введите название.');
+      setStatus('Введите название или ISBN.');
       return;
     }
     request.current?.abort();
@@ -114,17 +126,12 @@ export default function CoverStudio({ draft, setDraft, query }) {
       {sample?.issue && source === draft.front && (
         <p className="warning">{sample.issue}. Попробуйте другой вариант.</p>
       )}
-      {draft.back && (
-        <p>
-          {code
-            ? 'Штрихкод распознан · ISBN ' + code
-            : 'Штрихкод не распознан. Можно указать ISBN вручную.'}
-        </p>
-      )}
-      <p>
-        Для точного поиска снимите заднюю сторону с ISBN. В каталоги
-        отправляется только текст запроса.
-      </p>
+      <p>Для поиска в каталогах отправляется только текст запроса.</p>
+      <input ref={photo} type="file" accept="image/*" hidden onChange={readISBN} />
+      <button disabled={scanning || loading} onClick={() => photo.current.click()}>
+        {scanning ? 'Читаю штрихкод…' : 'Считать ISBN с фото'}
+      </button>
+      {scanStatus && <div role="status">{scanStatus}</div>}
       <input
         type="search"
         aria-label="Запрос обложки"

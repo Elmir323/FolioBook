@@ -4,7 +4,7 @@ import { paintBinding } from './binding.js';
 export default function Binding({ book, side = 'front' }) {
   const ref = useRef(null);
   const [failed, setFailed] = useState(null);
-  const photo = book[side] && book[side] !== failed;
+  const photo = side !== 'back' && book[side] && book[side] !== failed;
   useEffect(() => {
     if (ref.current) paintBinding(ref.current.getContext('2d'), book, side);
   }, [book.id, book.title, book.author, book.color, book.design, side, photo]);

@@ -3,9 +3,23 @@ import Binding from './Binding.jsx';
 import { arrange, clamp } from './placement.js';
 import { release, follow, finish } from './shelfDrag.js';
 import { Rim } from './Seasons.jsx';
+import { candlePosition } from './lights.js';
+import './lamps.css';
+
+function Candle({ items, shelf }) {
+  const x = candlePosition(items, shelf);
+  const size = x === null ? 'votive' : shelf % 2 === 0 ? 'short' : '';
+  return <span
+    className={'candle ' + size}
+    style={{ '--wick': (x ?? 1.2) + '%' }}
+    aria-hidden="true"
+  />;
+}
+
 export default function OpenShelves({
   favoritesOnly,
   season,
+  realistic,
   books,
   shelves,
   featured,
@@ -195,6 +209,7 @@ export default function OpenShelves({
                 </button>
               ))}
           </div>
+          {realistic && <Candle items={items} shelf={s} />}
           <div className="landing" aria-hidden="true" />
           <Rim season={season} shelf={s} />
           {total > 100.01 && (
@@ -274,7 +289,7 @@ export default function OpenShelves({
                 onView(menu.b);
               }}
             >
-              Вращать в 3D
+              {realistic ? 'Поднести к свету · 3D' : 'Вращать в 3D'}
             </button>
             <button
               onClick={() => {

@@ -15,6 +15,9 @@
   color: #e7b465;
   user-select: none;
 }
+.sh-intro * {
+  box-sizing: border-box;
+}
 .sh-border {
   position: absolute;
   inset: calc(17px + env(safe-area-inset-top)) 16px
@@ -64,16 +67,6 @@
   display: grid;
   place-items: center;
 }
-.sh-aura {
-  position: absolute;
-  inset: -34%;
-  background: radial-gradient(
-    closest-side,
-    #ffb04164,
-    #ef720036 50%,
-    transparent 82%
-  );
-}
 .sh-dial {
   position: absolute;
   inset: 0;
@@ -101,42 +94,24 @@
   left: 4%;
   width: 92%;
   height: 92%;
-  mask-image: radial-gradient(
-    ellipse closest-side,
-    black 88%,
-    transparent 100%
-  );
+  border-radius: 50%;
   transform: scale(1.06);
-}
-.sh-mark i {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 20%,
-    #ffd17852 44%,
-    #fff3bfce 50%,
-    #ffb53236 57%,
-    transparent 75%
-  );
-  mix-blend-mode: screen;
-  transform: translateX(110%);
 }
 .sh-mark b {
   position: absolute;
-  width: 21%;
+  width: 26%;
   aspect-ratio: 1;
-  left: 39.5%;
-  top: 65%;
-  background: radial-gradient(
-    closest-side,
-    #fff6ad,
-    #ff4b0d 13%,
-    #ee150285 40%,
-    transparent
-  );
-  mix-blend-mode: screen;
-  opacity: 0.45;
+  left: 37%;
+  top: 62.5%;
+  background: radial-gradient(closest-side, #fff9d3 2%, #ff6d26 10%, #f7110199 38%, transparent);
+  opacity: .4;
+}
+.sh-mark b:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, #fffad6, transparent);
+  clip-path: polygon(50% 3%,53% 46%,100% 50%,53% 54%,50% 97%,47% 54%,0 50%,47% 46%);
 }
 .sh-track {
   position: relative;
@@ -147,7 +122,7 @@
 }
 .sh-track:after,
 .sh-track:before,
-.sh-tip:after {
+.sh-fill:after {
   content: '';
   position: absolute;
   top: -3px;
@@ -160,36 +135,62 @@
 .sh-track:after {
   left: calc(100% - 4px);
 }
-.sh-tip,
+
 .sh-fill {
   position: absolute;
   inset: 0;
-  transform-origin: left;
-}
-.sh-fill {
   background: linear-gradient(90deg, #c68637, #ffedaf);
+  transform-origin: left;
   box-shadow: 0 0 9px #ff9f35;
 }
-.sh-tip:after {
+.sh-fill:after {
+  left: calc(100% - 4px);
   background: white;
-  box-shadow:
-    0 0 8px 2px #ffc551,
-    0 0 20px 3px #ff7500;
+  box-shadow: 0 0 8px 2px #ffc551;
 }
-.sh-dust {
+.sh-seal {
+  background: radial-gradient(closest-side, #ffb04164, #ef720036 80%, transparent);
+}
+.sh-title {
+  font: normal min(14vw,8.2vh,68px)/1.15 Georgia,serif;
+  letter-spacing: .07em;
+  color: #ffda90;
+  text-shadow: 0 2px 3px #120400;
+  margin-top: 6%;
+}
+.sh-intro:before {
+  content: '';
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  background: url('./oak-launch.webp') center / cover;
+  opacity: .42;
 }
-.sh-dust i {
-  position: absolute;
-  aspect-ratio: 1;
-  background: #ffe290;
-  border-radius: 50%;
-  box-shadow:
-    0 0 5px #fca243,
-    0 0 11px #ff6600;
+@media (prefers-reduced-motion: no-preference) {
+  .sh-fill {
+    transform: scaleX(0);
+  }
+  .lit .sh-fill {
+    animation: sh-open 3.58s cubic-bezier(.32,.12,.34,.96) both;
+  }
+  .lit .sh-mark b {
+    animation: sh-ruby 1.55s .3s ease-in-out both;
+  }
+  .sh-intro.leaving {
+    animation: sh-leave .32s ease-out both;
+  }
 }
+@keyframes sh-open {
+  to { transform: scaleX(1); }
+}
+@keyframes sh-ruby {
+  0% { opacity: .12; transform: scale(.4); }
+  45% { opacity: 1; transform: scale(1.4); }
+  100% { opacity: .4; transform: scale(.78); }
+}
+@keyframes sh-leave {
+  to { opacity: 0; }
+}
+
 .sh-badge {
   border-radius: 8px;
   box-shadow: 0 0 0 1px #9c653a;
@@ -201,8 +202,4 @@
 .scanactions button:first-child {
   width: 28%;
   padding-inline: 0;
-}
-.sh-mark {
-  clip-path: circle(50%);
-  -webkit-mask-image: radial-gradient(circle, black 70%, transparent 71%);
 }

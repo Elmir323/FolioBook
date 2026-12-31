@@ -1,6 +1,3 @@
-import EAN13Reader from '@zxing/library/esm/core/oned/EAN13Reader.js';
-import BitArray from '@zxing/library/esm/core/common/BitArray.js';
-
 async function raster(src, width, height) {
   const im = new Image();
   im.crossOrigin = 'anonymous';
@@ -13,31 +10,6 @@ async function raster(src, width, height) {
   const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(im, 0, 0, c.width, c.height);
   return ctx;
-}
-
-// Sample the rectified back cover locally, including codes near the bottom edge.
-export async function barcode(src) {
-  const ctx = await raster(src);
-  const { width: w, height: h } = ctx.canvas;
-  const reader = new EAN13Reader();
-  for (let y = h - 2; y > 0; y -= Math.max(3, Math.floor(h / 130))) {
-    const pixels = ctx.getImageData(0, y, w, 1).data;
-    const gray = new Uint8Array(w);
-    for (let x = 0; x < w; x++)
-      gray[x] = (pixels[x * 4] + pixels[x * 4 + 1] * 2 + pixels[x * 4 + 2]) / 4;
-    const dark = Math.min(...gray),
-      light = Math.max(...gray);
-    if (light - dark < 52) continue;
-    const row = new BitArray(w);
-    for (let x = 0; x < w; x++) if (gray[x] < (light + dark) / 2) row.set(x);
-    try {
-      const code = reader.decodeRow(y, row, new Map()).getText();
-      if (/^97[89]\d{10}$/.test(code)) return code;
-    } catch {
-      /* No complete EAN on this row. */
-    }
-  }
-  return '';
 }
 
 export async function analyze(src) {

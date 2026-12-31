@@ -1,3 +1,4 @@
+let grain;
 // Shared artwork for the shelf, list and Three.js materials. User photos take priority.
 export function paintBinding(ctx, book, side) {
   const spine = side === 'spine',
@@ -8,17 +9,25 @@ export function paintBinding(ctx, book, side) {
   const ivories = ['demo0', 'demo4', 'demo9'];
   const ivory =
     (book.design === 'ivory' || (!book.design && ivories.includes(book.id))) &&
-    !spine;
-  const base = ivory ? '#ead6ae' : book.color || '#71362b';
+    side === 'front';
+  const base = side === 'back' ? '#43221c' : ivory ? '#ead6ae' : book.color || '#71362b';
   const ink = ivory ? '#492117' : '#fff0bf';
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, w, h);
   let seed = 3321;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < w * 48; i++) {
-    ctx.fillStyle = random() > 0.5 ? '#fff4d61a' : '#210e0321';
-    ctx.fillRect(random() * w, random() * h, random() * 3, random() * 4);
+  // Reuse a small tile instead of painting thousands of grain marks per book.
+  if(!grain){
+    grain=document.createElement('canvas')
+    grain.width=grain.height=96
+    const tile=grain.getContext('2d')
+    for(let i=0;i<690;i++){
+      tile.fillStyle=random()>.5?'#fff4d61a':'#210e0321'
+      tile.fillRect(random()*96,random()*96,random()*3,random()*4)
+    }
   }
+  ctx.fillStyle=ctx.createPattern(grain,'repeat')
+  ctx.fillRect(0,0,w,h)
   const gold = ctx.createLinearGradient(0, 0, w, h);
   ['#9b622b', '#fff1ad', '#b68141', '#ffe196', '#ac7138'].forEach((c, i) =>
     gold.addColorStop(i / 4, c),
@@ -43,7 +52,23 @@ export function paintBinding(ctx, book, side) {
   ctx.fillStyle = gold;
   ctx.textAlign = 'center';
   const title = book.title || 'Новая книга';
-  if (spine) {
+  if (side === 'back') {
+    // One walnut binding and foil maker's mark for all editions. Leave old
+    // photos in storage for backwards compatibility, but never draw them.
+    ctx.strokeRect(18, 18, 375, 604);
+    ctx.strokeRect(24, 24, 363, 592);
+    ctx.translate(205, 320);
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      line(0, 17, 0, 55);
+      line(-18, 34, 0, 52);
+      line(18, 34, 0, 52);
+      gem(0, 67, 8);
+      gem(32, 32, 5);
+    }
+    ctx.font = 'bold 30px Georgia, serif';
+    ctx.fillText('Ш', 0, 10);
+  } else if (spine) {
     for (const y of [24, 55, 113, 523, 575, 608]) {
       ctx.fillStyle = '#1c07068c';
       ctx.fillRect(0, y, w, 9);

@@ -6,7 +6,7 @@ import OpenShelves from './OpenShelves.jsx';
 import { place, isFaceOut } from './placement.js';
 import Icon from './Icon.jsx';
 import Binding from './Binding.jsx';
-import Book3D from './Book3D.jsx';
+const Book3D=React.lazy(()=>import('./Book3D.jsx'));
 import './upgrade.css';
 import './cozy.css';
 import './atmosphere.css';
@@ -15,6 +15,15 @@ import { Flourish } from './Manuscript.jsx';
 import { bookSound } from './bookSounds.js';
 import Weather, { useSeason } from './Seasons.jsx';
 import CoverStudio from './CoverStudio.jsx';
+import {EbookImport,EbookReader} from './Ebook.jsx';
+import {store,loadFile} from './libraryStore.js';
+import {Updates} from './Updates.jsx';
+
+function Toggle({title, detail, value, onToggle}) {
+  return <button className="visual-switch" role="switch" aria-checked={value} onClick={()=>onToggle(!value)}>
+    <span>{title}<small>{detail}</small></span><i aria-hidden="true"/>
+  </button>;
+}
 const seed = [
   ['Гордость и предубеждение', 'Джейн Остин', '#783a35', 21, 14, 3],
   ['Мастер и Маргарита', 'Михаил Булгаков', '#294d46', 22, 14, 3.5],
@@ -51,45 +60,22 @@ const blank = () => ({
   status: 'В планах',
   front: '',
   spine: '',
-  back: '',
 });
 const initial = {
   books: seed,
   cabinets: [{ name: 'Моя библиотека', shelves: 3, hero: 'demo0' }],
 };
-const db = () =>
-  new Promise((resolve, reject) => {
-    const q = indexedDB.open('FolioBook', 1);
-    q.onupgradeneeded = () => q.result.createObjectStore('library');
-    q.onsuccess = () => resolve(q.result);
-    q.onerror = () => reject(q.error);
-  });
-async function store(value) {
-  const d = await db();
-  return new Promise((resolve, reject) => {
-    const t = d.transaction('library', value ? 'readwrite' : 'readonly');
-    const q = value
-      ? t.objectStore('library').put(value, 'state')
-      : t.objectStore('library').get('state');
-    t.oncomplete = () => {
-      d.close();
-      resolve(q.result);
-    };
-    t.onerror = () => {
-      d.close();
-      reject(t.error);
-    };
-  });
-}
 function Model({ book }) {
   const [preview, show] = useState(book);
   useEffect(() => {
     const timer = setTimeout(() => show(book), 180);
     return () => clearTimeout(timer);
   }, [book]);
-  return <Book3D book={preview.id === book.id ? preview : book} />;
+  return <React.Suspense fallback={<div className="physical-book"/>}><Book3D book={preview.id === book.id ? preview : book}/></React.Suspense>;
 }
-function App() {
+function App({readyToShow,intro}) {
+  const [started,setStarted]=useState(false);
+  useEffect(()=>{intro.then(()=>setStarted(true))},[intro])
   const [data, D] = useState(initial),
     [ready, Ready] = useState(false),
     [page, P] = useState('library'),
@@ -106,7 +92,12 @@ function App() {
   const [effects, setEffects] = useState(
     () => localStorage.getItem('book-sounds') !== 'off',
   );
-  const season = useSeason();
+  const [weather,setWeather] = useState(()=>localStorage.getItem('weather')!=='off');
+  const [realistic,setRealistic] = useState(()=>localStorage.getItem('realistic')==='on');
+  const [importing,setImporting] = useState(false);
+  const [saving,setSaving] = useState(false);
+  const localSeason = useSeason();
+  const season = weather ? localSeason : 'normal';
   const audio = useRef(null);
   const [loaded, Loaded] = useState(false);
   const [editing, Edit] = useState(false);
@@ -140,8 +131,9 @@ function App() {
   }, []);
   useEffect(() => {
     if (!ready || stored.current === data) return;
+    const removed = stored.current?.books.filter(b=>b.ebook && !data.books.some(v=>v.id===b.id)).map(b=>b.id);
     stored.current = data;
-    store(data).catch(() => N('Не удалось сохранить библиотеку'));
+    store(data,null,removed).catch(() => N('Не удалось сохранить библиотеку. Проверьте свободное место.'));
   }, [data, ready]);
   const books = data.books,
     cabinet = data.cabinets[cab] || data.cabinets[0],
@@ -200,7 +192,8 @@ function App() {
     updateCab({ shelves: cabinet.shelves + 1 });
     jump(cabinet.shelves);
   };
-  function save() {
+  async function save() {
+    if (!ready || saving || importing) return;
     if (
       !draft.title.trim() ||
       ![draft.h, draft.w, draft.d].every((n) => Number(n) > 0)
@@ -208,24 +201,38 @@ function App() {
       N('Введите название и положительные размеры');
       return;
     }
+    const {ebookFile, ...card} = draft;
     const b = {
-      ...draft,
+      ...card,
       id: draft.id || crypto.randomUUID(),
       h: +draft.h,
       w: +draft.w,
       d: +draft.d,
     };
-    D((x) => ({
-      ...x,
+    const next = {
+      ...data,
       books: draft.id
-        ? x.books.map((v) => (v.id === b.id ? b : v))
-        : [...x.books, b],
-    }));
-    open(b);
+        ? data.books.map((v) => (v.id === b.id ? b : v))
+        : [...data.books, b],
+    };
+    setSaving(true);
+    try {
+      await store(next, ebookFile ? {id:b.id,file:ebookFile} : null);
+      stored.current = next;
+      D(next);
+      if (ebookFile) { try { localStorage.removeItem('reading-' + b.id); } catch {} }
+      F(blank());
+      open(b);
+    } catch {
+      N('Книга не сохранена. Проверьте доступ к файлу и свободное место.');
+      return;
+    } finally {
+      setSaving(false);
+    }
     N('');
   }
   async function search() {
-    if (!query.trim()) return;
+    if (importing || busy || !query.trim()) return;
     B(true);
     N('');
     R([]);
@@ -388,8 +395,8 @@ function App() {
     ['stats', 'Статистика'],
     ['settings', 'Настройки'],
   ];
-  const count = books.filter((b) => b.cabinet === cab).length;
-  const noun = new Intl.PluralRules('ru').select(count);
+
+
   const selectCab = (e) => {
     C(+e.target.value);
     S(0);
@@ -401,11 +408,15 @@ function App() {
     Q('');
     P('list');
   };
+  useEffect(()=>{
+    if(loaded)requestAnimationFrame(()=>requestAnimationFrame(readyToShow))
+  },[loaded,readyToShow])
   if (!loaded) return <div className="app" aria-busy="true" />;
   return (
     <div
-      className={'app ' + season + (page === 'library' ? ' cozy-library' : '')}
+      className={'app ' + season + (page === 'library' ? ' cozy-library' + (realistic ? ' candle-room' : '') : '')}
     >
+      {saving && <div className="save-block" role="status">Сохраняю книгу…</div>}
       <header>
         <button onClick={() => P('library')} aria-label="Библиотека">
           <Icon name="back" />
@@ -418,8 +429,9 @@ function App() {
           <Icon name="search" />
         </button>
       </header>
-      {page === 'library' && <Weather season={season} />}
+      {started && weather && page === 'library' && <Weather season={season} />}
       <main>
+        <Updates settings={page==='settings'} enabled={ready && started} editing={page==='add'} saving={saving}/>
         {page === 'library' && (
           <>
             <div className="cozy-head">
@@ -429,28 +441,7 @@ function App() {
                   className="crest sh-badge"
                   alt="Шабаш"
                 />
-                <div className="cozy-title">
-                  <select
-                    aria-label="Коллекция"
-                    value={cab}
-                    onChange={selectCab}
-                  >
-                    {data.cabinets.map((c, i) => (
-                      <option key={i} value={i}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <small>
-                    {count}{' '}
-                    {noun === 'one'
-                      ? 'книга'
-                      : noun === 'few'
-                        ? 'книги'
-                        : 'книг'}{' '}
-                    в коллекции
-                  </small>
-                </div>
+                <Flourish/>
                 <button aria-label="Поиск" onClick={findBook}>
                   <Icon name="search" />
                 </button>
@@ -507,6 +498,7 @@ function App() {
             </div>
             <OpenShelves
               season={season}
+              realistic={realistic}
               favoritesOnly={favoritesOnly}
               key={cab}
               books={books.filter((b) => b.cabinet === cab)}
@@ -553,6 +545,7 @@ function App() {
                 <small>ВАШ ЭКЗЕМПЛЯР</small>
                 <h1>{book.title}</h1>
                 <p>{book.author}</p>
+                {book.ebook && <EbookReader book={book} loadFile={()=>loadFile(book.id)}/>}
                 <div className="pair">
                   {['В планах', 'Читаю', 'Прочитано'].map((s) => (
                     <button
@@ -676,6 +669,16 @@ function App() {
             <Flourish />
             <small>ПОПОЛНЕНИЕ КОЛЛЕКЦИИ</small>
             <h1>{draft.id ? 'Редактирование' : 'Новая книга'}</h1>
+            <EbookImport draft={draft} onBusy={setImporting} disabled={busy || saving} onImport={(fields,file)=>{
+              N(''); R([]); Q('');
+              F(old=>({...old, ...fields, isbn:'', source:'', ebookFile:file}));
+            }}/>
+            {draft.ebook ? <div className="ebook-summary" style={!draft.front?{gridTemplateColumns:'1fr'}:undefined}>
+              {draft.front && <img src={draft.front} alt="Обложка книги"/>}
+              <div><h2>{draft.title}</h2><p>{draft.author}</p>
+                <p>{draft.description?.slice(0,130)}{draft.description?.length>130?'…':''}</p>
+              </div>
+            </div> : <>
             <div className="pair">
               <input
                 placeholder="Название, автор, ISBN"
@@ -683,7 +686,7 @@ function App() {
                 onChange={(e) => Q(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && search()}
               />
-              <button className="primary" onClick={search}>
+              <button className="primary" disabled={importing || busy} onClick={search}>
                 {busy ? '…' : 'Найти'}
               </button>
             </div>
@@ -698,16 +701,16 @@ function App() {
                 </span>
               </button>
             ))}
-            <h2>Сканирование книги</h2>
+            </>}
+            <h2>Переплёт</h2>
             <p className="scanintro">
-              Снимите обложку и подгоните рамку по краям. Для поиска по ISBN
-              оставьте штрихкод целиком в рамке снимка задней стороны.
+              {draft.ebook ? 'Сфотографируйте корешок или оставьте готовый вариант с названием.' :
+              'Подгоните рамку по краям обложки и корешка. Если корешка нет, мы оформим его сами.'}
             </p>
             <div className="captures">
               {[
                 ['front', 'Обложка'],
                 ['spine', 'Корешок'],
-                ['back', 'Задняя'],
               ].map(([side, label]) => (
                 <div key={side}>
                   <button className="capture" onClick={() => Scan(side)}>
@@ -721,8 +724,15 @@ function App() {
                 </div>
               ))}
             </div>
+            {draft.ebook ?
+              <details className="ebook-options">
+                <summary>Оформление и 3D-просмотр</summary>
+                <CoverStudio draft={draft} setDraft={F} query={query} />
+                <Model book={draft} />
+              </details> : <>
             <CoverStudio draft={draft} setDraft={F} query={query} />
             <Model book={draft} />
+              </>}
             {[
               ['title', 'Название'],
               ['author', 'Автор'],
@@ -758,8 +768,8 @@ function App() {
                 Источник издания ↗
               </a>
             )}
-            <button className="primary" disabled={busy} onClick={save}>
-              Сохранить книгу
+            <button className="primary" disabled={busy || saving || importing || !ready} onClick={save}>
+              {saving ? 'Сохраняю…' : 'Сохранить книгу'}
             </button>
           </article>
         )}
@@ -806,6 +816,10 @@ function App() {
             <Flourish />
             <small>АТМОСФЕРА</small>
             <h1>Настройки</h1>
+            <Toggle title="Сезонные эффекты" detail="Снег, листопад и украшения на полках" value={weather}
+              onToggle={v=>{localStorage.setItem('weather',v?'on':'off');setWeather(v)}}/>
+            <Toggle title="Реальный свет" detail="Полумрак, свет лампы и свечи на полках" value={realistic}
+              onToggle={v=>{localStorage.setItem('realistic',v?'on':'off');setRealistic(v)}}/>
             <h2>Шкафы</h2>
             <select value={cab} onChange={selectCab}>
               {data.cabinets.map((c, i) => (
@@ -941,13 +955,13 @@ function App() {
     </div>
   );
 }
-import './intro.css';
-import { playIntro } from './intro.js';
-playIntro();
-createRoot(document.getElementById('root')).render(<App />);
+export function start(readyToShow,intro){
+ createRoot(document.getElementById('root')).render(<App readyToShow={readyToShow} intro={intro}/>)
+}
 if (
   'serviceWorker' in navigator &&
   import.meta.env.PROD &&
+  location.hostname !== 'appassets.androidplatform.net' &&
   !window.Capacitor?.isNativePlatform?.()
 )
   navigator.serviceWorker.register('./sw.js').catch(console.warn);

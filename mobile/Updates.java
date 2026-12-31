@@ -89,6 +89,7 @@ final class Updates implements Closeable {
         }
         File[] files = ctx.getFilesDir().listFiles();
         if (files != null) for (File f: files) {
+            if (f.getName().startsWith("package-") && f.getName().endsWith(".part")) f.delete();
             if (f.getName().matches("web-[0-9a-f]{64}\\.zip") && !f.equals(archive(active))
                     && (good == null || !f.equals(archive(good)))) f.delete();
         }
@@ -169,7 +170,7 @@ final class Updates implements Closeable {
                         if (received>target.size || Thread.currentThread().isInterrupted()) throw new IOException();
                         sha.update(buffer,0,n);
                         out.write(buffer,0,n);
-                        percent=received*98/target.size;
+                        percent=(int)(received*98L/target.size);
                     }
                     out.getFD().sync();
                 }

@@ -23,7 +23,22 @@ export function useSeason() {
 export const Rim = React.memo(function Rim({ season, shelf }) {
   const ref = React.useRef(null);
   useEffect(() => {
-    if (ref.current) paintRim(ref.current, season, shelf);
+    const canvas = ref.current;
+    if (!canvas) return;
+    const paint = () => paintRim(canvas, season, shelf);
+    // Long libraries should not rasterise every shelf on startup.
+    if (shelf < 3 || !window.IntersectionObserver) {
+      paint();
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        paint();
+      }
+    }, { rootMargin: '400px' });
+    observer.observe(canvas);
+    return () => observer.disconnect();
   }, [season, shelf]);
   if (season === 'normal') return null;
   return (
@@ -42,12 +57,16 @@ export default React.memo(function Weather({ season }) {
     const surface = ref.current;
     if (!surface) return;
     const ctx = surface.getContext('2d');
+    if (!ctx) return;
+    const compact = navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4;
+    const frameInterval = compact ? 48 : 30;
     const rnd = randomStream(1537);
     const layers = Array.from({ length: 6 }, (_, i) => sprite(season, i));
     const snow = season === 'winter',
       summer = season === 'summer';
+    const density = snow ? 59 : summer ? 36 : 28;
     const dots = Array.from(
-      { length: snow ? 59 : summer ? 36 : 28 },
+      { length: compact ? Math.ceil(density / 2) : density },
       (_, i) => ({
         x: rnd(),
         y: rnd(),
@@ -99,7 +118,7 @@ export default React.memo(function Weather({ season }) {
       }
     }
     function tick(now) {
-      if (now - last >= 30) {
+      if (now - last >= frameInterval) {
         t += Math.min(now - last, 55) / 1000;
         last = now;
         render();
@@ -117,7 +136,7 @@ export default React.memo(function Weather({ season }) {
     const top = document.querySelector('.cozy-head'),
       nav = document.querySelector('nav');
     function resize() {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const ratio = Math.min(window.devicePixelRatio || 1, compact ? 1 : 1.5);
       w = surface.clientWidth;
       h = surface.clientHeight;
       if (!h || !w) return;

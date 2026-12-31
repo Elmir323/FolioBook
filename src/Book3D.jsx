@@ -77,7 +77,7 @@ export default function Book3D({ book }) {
           const x = i % W,
             y = Math.floor(i / W);
           const foil =
-            !book[side] &&
+            (side === 'back' || !book[side]) &&
             pixels.data[i * 4] - pixels.data[i * 4 + 2] > 80 &&
             pixels.data[i * 4] > 177 &&
             pixels.data[i * 4 + 2] < 166;
@@ -120,7 +120,7 @@ export default function Book3D({ book }) {
         bumpMap: finish,
         bumpScale: satin ? 0.004 : 0.018,
       });
-      if (book[side])
+      if (side !== 'back' && book[side])
         loader.load(
           book[side],
           (t) => {
@@ -405,7 +405,6 @@ export default function Book3D({ book }) {
     };
   }, [
     book.front,
-    book.back,
     book.spine,
     book.h,
     book.w,
