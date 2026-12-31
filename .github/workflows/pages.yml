@@ -1,7 +1,5 @@
 name: Build and publish PWA
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

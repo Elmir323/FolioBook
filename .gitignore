@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+*.keystore
+*.jks
+*.apk
+*.zip
+build.json

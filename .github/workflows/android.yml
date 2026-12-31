@@ -1,18 +1,18 @@
-name: Android APK
+name: Shabash Android
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths-ignore:
-      - '.github/workflows/pages.yml'
+    branches: [main, shabash/release-2]
+    paths-ignore: ['**.md', '.github/workflows/pages.yml']
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: foliobook-android
-  cancel-in-progress: true
+  group: shabash-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,54 +22,42 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Use runner Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | head -1)"; fi
-          test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - run: npm install
-      - run: npm install @capacitor/core@7 @capacitor/android@7 @capacitor/cli@7 @capacitor/camera@7
-      - run: npm run build
-      - run: npx cap init FolioBook com.elmir.foliobook.mobile --web-dir dist
-      - run: npx cap add android
-      - name: Enable camera permission
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('android/app/src/main/AndroidManifest.xml')
-          s=p.read_text()
-          s=s.replace('</manifest>', '<uses-permission android:name="android.permission.CAMERA" />\n<uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>')
-          p.write_text(s)
-          PY
-      - run: npx cap sync android
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Build APK with retry
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          for attempt in 1 2 3; do
-            if ./gradlew assembleDebug --no-daemon --max-workers=2 --stacktrace; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              sleep $((attempt * 60))
-            fi
-          done
-          exit 1
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk FolioBook.apk
-      - name: Verify APK signature and manifest
-        run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs FolioBook.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging FolioBook.apk
-          unzip -t FolioBook.apk
+      - run: npm ci
+      - run: node --test tests/*.test.js
+      - run: npm run build && python3 ci/package.py
+      - run: |
+          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ] || [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          bash ci/android.sh
+        env:
+          SHABASH_KEYSTORE: ${{ secrets.SHABASH_KEYSTORE }}
+          STORE_PASSWORD: ${{ secrets.SHABASH_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
-          name: FolioBook-Android
-          path: FolioBook.apk
-      - name: Publish test APK
+          name: Shabash
+          path: |
+            Shabash-2.apk
+            build.json
+            library.zip
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Shabash
+      - name: Publish verified assets together
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "android-${{ github.run_number }}" FolioBook.apk --title "FolioBook Android test ${{ github.run_number }}" --notes "Debug APK for testing" --prerelease
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          tag="shabash-$GITHUB_RUN_NUMBER"
+          if ! gh release view shabash-android-2 >/dev/null 2>&1; then
+            gh release create shabash-android-2 Shabash-2.apk --target "$GITHUB_SHA" --title "Шабаш 2 · Android" --notes "Установите один раз. Обновления библиотеки загружаются в приложении." --latest=false
+          fi
+          gh release create "$tag" build.json library.zip --target "$GITHUB_SHA" --title "Шабаш · сборка $GITHUB_RUN_NUMBER" --notes "[Установить Шабаш для Android](https://github.com/$GH_REPO/releases/download/shabash-android-2/Shabash-2.apk)" --latest
