@@ -8,7 +8,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -42,15 +44,24 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" "platform-tools"
-          echo no | avdmanager create avd --name shelf --package "system-images;android-34;google_apis;x86_64" --device pixel_4
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --path "$ANDROID_AVD_HOME/shelf.avd" --name shelf --package "system-images;android-34;google_apis;x86_64" --device pixel_4
+          avdmanager list avd
+          ls -al "$ANDROID_AVD_HOME"
+          test -f "$ANDROID_AVD_HOME/shelf.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/shelf.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/shelf.ini"
+          emulator -list-avds
       - name: Boot Android and test published updates
         timeout-minutes: 6
         run: |
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p device
-          emulator -avd shelf -no-window -no-boot-anim -no-audio -gpu swiftshader_indirect -no-snapshot -memory 2048 -cores 2 > device/boot.log 2>&1 &
+          emulator -avd shelf -no-window -no-boot-anim -no-audio -gpu swiftshader -no-snapshot -memory 2048 -cores 2 > device/boot.log 2>&1 &
           trap 'adb emu kill || true' EXIT
-          timeout 120 adb wait-for-device || { tail -50 device/boot.log; exit 1; }
+          pid=$!
+          sleep 5
+          kill -0 "$pid" || { tail -50 device/boot.log; exit 1; }
+          timeout 75 adb wait-for-device || { tail -50 device/boot.log; exit 1; }
           for i in {1..60}; do
             if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
             sleep 2
